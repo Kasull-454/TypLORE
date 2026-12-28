@@ -106,6 +106,9 @@ func newApp(w *wiki.Wiki) *app {
 	a.recent.load(w.Root)
 	a.k.Title = "TypLORE"
 	a.k.AppID = "typlore"
+	// the app's menu (≡) at the top left of the pages, beside the sidebar,
+	// as in the other kiriGO apps: not among the window's buttons
+	a.k.MenuAtStart = true
 	a.k.Sidebar = kirigo.Sidebar{
 		Logo:        ui.MustParseSVG(logoSVG),
 		Collapsible: true,

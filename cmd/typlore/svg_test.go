@@ -67,6 +67,7 @@ func TestTypstSVG(t *testing.T) {
 	w.Rescan()
 	p = w.Page("Scena")
 	a := newApp(w)
+	a.k.Menu = a.menu()
 	a.r = r
 	a.open(p, true)
 	a.toolbar = true
