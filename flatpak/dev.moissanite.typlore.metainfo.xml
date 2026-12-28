@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.moissanite.typlore</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>TypLORE</name>
+  <summary>Una wiki come la vecchia Logseq, scritta in Typst</summary>
+  <description>
+    <p>Pagine e journal sono file Typst su disco, impaginati da Typst: collegamenti [[…]], tag,
+    proprietà, riferimenti, pagine recenti, vista grafo e una barra che scrive la formattazione al
+    posto tuo.</p>
+    <p>App per uso personale, solo in italiano, scritta per lo più da un modello di intelligenza
+    artificiale.</p>
+  </description>
+  <launchable type="desktop-id">dev.moissanite.typlore.desktop</launchable>
+  <url type="homepage">https://github.com/Kasull-454/TypLORE</url>
+  <developer id="dev.moissanite">
+    <name>Kasull-454</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-28">
+      <description><p>Prima versione: journal, pagine, link, tag, proprietà, riferimenti, recenti,
+      vista grafo, barra di formattazione e impostazioni.</p></description>
+    </release>
+  </releases>
+</component>

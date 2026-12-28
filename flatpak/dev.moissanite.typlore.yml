@@ -1,0 +1,94 @@
+# TypLORE come Flatpak.
+#
+#   flatpak-builder --user --install-deps-from=flathub --install --force-clean \
+#       build-dir flatpak/dev.moissanite.typlore.yml
+#   flatpak run dev.moissanite.typlore
+#
+# Il build scarica i moduli Go (rete solo durante la compilazione) e il programma typst ufficiale,
+# che va dentro il Flatpak: TypLORE lo chiama per impaginare le pagine, e quello dell'host dal
+# sandbox non si vede.
+#
+# La wiki è in ~/Documenti/TypLORE, come nell'installazione nativa: il sandbox vede solo quella
+# cartella (la crea se manca), più quello che libchiyuki legge di KDE.
+id: dev.moissanite.typlore
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+command: typlore
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # la wiki
+  - --filesystem=xdg-documents/TypLORE:create
+  # i temi di icone del sistema (in /run/host/usr) e dell'utente, per le icone dell'interfaccia
+  - --filesystem=host-os:ro
+  - --filesystem=xdg-data/icons:ro
+  - --filesystem=~/.icons:ro
+  # quello che libchiyuki legge di KDE: colori, tema di icone, pulsanti, stile
+  - --filesystem=xdg-config/kdeglobals:ro
+  - --filesystem=xdg-config/kwinrc:ro
+  - --filesystem=xdg-config/chiyukiappsrc:ro
+  - --filesystem=xdg-config/breezengrc:ro
+  - --filesystem=xdg-config/darklyrc:ro
+  - --filesystem=xdg-config/kdecoration_mygoterialrc:ro
+  # KWin (menu della finestra, tieni sopra), il menu globale di Plasma
+  - --talk-name=org.kde.KWin
+  - --talk-name=org.kde.kappmenu
+  - --talk-name=com.canonical.AppMenu.Registrar
+
+modules:
+  - name: typst
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 typst /app/bin/typst
+      - install -Dm644 LICENSE /app/share/licenses/typst/LICENSE
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+        sha256: a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/typst/typst/releases/download/v0.15.1/typst-aarch64-unknown-linux-musl.tar.xz
+        sha256: 5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee
+
+  - name: typlore
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/golang/bin
+      build-args:
+        - --share=network
+      env:
+        GOTOOLCHAIN: local
+        GOFLAGS: -modcacherw
+        GOWORK: 'off'
+        GOPATH: /run/build/typlore/go
+        CGO_ENABLED: '1'
+    build-commands:
+      - >-
+        go build -trimpath -buildmode=pie -tags mygo_noinspector
+        -ldflags "-s -w
+        -X 'github.com/egoist/mygo.production=1'
+        -X 'github.com/egoist/mygo.packageName=TypLORE'
+        -X 'github.com/egoist/mygo.packageVersion=0.1.0'
+        -X 'github.com/egoist/mygo.packageIdentifier=dev.moissanite.typlore'"
+        -o typlore ./cmd/typlore
+      - install -Dm755 typlore /app/bin/typlore
+      - install -Dm644 cmd/typlore/icons/typlore-app.svg /app/share/icons/hicolor/scalable/apps/dev.moissanite.typlore.svg
+      - sed -e 's|^Icon=typlore$|Icon=dev.moissanite.typlore|' cmd/typlore/typlore.desktop > dev.moissanite.typlore.desktop
+      - desktop-file-install --dir=/app/share/applications dev.moissanite.typlore.desktop
+      - install -Dm644 flatpak/dev.moissanite.typlore.metainfo.xml /app/share/metainfo/dev.moissanite.typlore.metainfo.xml
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - build-dir
+          - .flatpak-builder
+          - go.work
+          - go.work.sum
+          - typlore

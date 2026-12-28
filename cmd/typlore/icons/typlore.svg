@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- TypLORE: una T, il cui gambo regge i blocchi di un outliner -->
+  <path fill="currentColor" d="M2.5 3.5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1.5a1 1 0 0 1-1 1h-4.25v14.5a1 1 0 0 1-1 1H8.75a1 1 0 0 1-1-1V6H3.5a1 1 0 0 1-1-1z"/>
+  <circle fill="currentColor" cx="15" cy="11.5" r="1.75"/>
+  <rect fill="currentColor" x="18" y="10.5" width="4" height="2" rx="1"/>
+  <circle fill="currentColor" cx="15" cy="17.5" r="1.75"/>
+  <rect fill="currentColor" x="18" y="16.5" width="4" height="2" rx="1"/>
+</svg>

@@ -1,0 +1,10 @@
+# binario
+/typlore
+
+# sviluppo con libchiyuki locale
+go.work
+go.work.sum
+
+# Flatpak
+build-dir/
+.flatpak-builder/

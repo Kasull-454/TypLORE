@@ -1,0 +1,265 @@
+// Command typlore is TypLORE: a wiki as the old Logseq's, pages and
+// journals as files on disk, written in Typst and shown as Typst makes
+// them, in a kiriGO window.
+//
+//	typlore [cartella]   // se no $TYPLORE_DIR, se no ~/Documenti/TypLORE
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/Kasull-454/libchiyuki/kirigo"
+	"github.com/Kasull-454/typlore/core/render"
+	"github.com/Kasull-454/typlore/core/wiki"
+)
+
+//go:embed icons/typlore.svg
+var logoSVG []byte
+
+// appIcon is the window's icon, the menu's typlore icon.
+//
+//go:embed icons/typlore-256.png
+var appIcon []byte
+
+// graphIcon is the graph view's icon: the icon themes have none for it.
+//
+//go:embed icons/graph.svg
+var graphSVG []byte
+
+var graphIcon = ui.MustParseSVG(graphSVG)
+
+// shown is a page's picture: the SVG typst made of src, or its error.
+type shown struct {
+	src  string
+	svg  *ui.SVG
+	err  error
+	busy bool
+}
+
+type app struct {
+	k  kirigo.App
+	w  *wiki.Wiki
+	r  *render.Renderer
+	pg *wiki.Page // the page being read or written
+
+	editing  bool
+	draft    string
+	dirty    bool
+	debounce *time.Timer
+	lastEdit time.Time
+	sel      [2]int // the editor's selection, in runes
+	setSel   bool   // sel goes to the editor in the next frame
+
+	toolbar bool // the formatting bar is shown
+
+	mu    sync.Mutex
+	shown map[string]*shown // by page path
+	look  string            // the colors the SVGs were made in
+
+	kpages  map[string]*kirigo.Page // the pages' pages in the row, by path
+	section string
+	goTo    string
+	recent  recent
+	graph   graph
+	prefs   settings
+}
+
+func main() {
+	root := os.Getenv("TYPLORE_DIR")
+	if len(os.Args) > 1 {
+		root = os.Args[1]
+	}
+	if root == "" {
+		home, _ := os.UserHomeDir()
+		root = filepath.Join(home, "Documenti", "TypLORE")
+	}
+	w, err := wiki.Open(root)
+	if err != nil {
+		log.Fatal(err)
+	}
+	mygo.App.SetName("typlore") // the window's class: typlore.desktop's StartupWMClass
+	a := newApp(w)
+	a.openJournal(time.Now())
+	mygo.App.WhenReady(func() {
+		a.k.Menu = a.menu()
+		win := a.k.NewWindow(mygo.WindowOptions{Title: "TypLORE", Width: 1100, Height: 760})
+		if err := win.SetIcon(appIcon); err != nil {
+			log.Print(err)
+		}
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func newApp(w *wiki.Wiki) *app {
+	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}}
+	a.recent.load(w.Root)
+	a.k.Title = "TypLORE"
+	a.k.AppID = "typlore"
+	a.k.Sidebar = kirigo.Sidebar{
+		Logo:        ui.MustParseSVG(logoSVG),
+		Collapsible: true,
+		ToggleAt:    kirigo.ToggleLogo,
+		Footer:      a.sidebarFooter,
+	}
+	return a
+}
+
+func (a *app) invalidate() {
+	if a.k.Window != nil {
+		a.k.Window.Invalidate()
+	}
+}
+
+// ---- navigation -----------------------------------------------------------
+
+func (a *app) openJournal(d time.Time) {
+	p, err := a.w.Journal(d)
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	a.section = "journal"
+	a.open(p, true)
+}
+
+// open shows page p, alone in the row when root, else after the page
+// that led to it.
+func (a *app) open(p *wiki.Page, root bool) {
+	a.leaveEditing()
+	a.pg = p
+	a.recent.add(p.Name)
+	if root {
+		a.kpages = map[string]*kirigo.Page{}
+	}
+	page := a.page(p)
+	if root || a.k.Pages.Depth() == 0 {
+		a.k.Pages.ReplaceAll(page)
+	} else {
+		a.k.Pages.PushAfter(a.k.Pages.Top(), page)
+	}
+	a.drawer()
+	a.sync()
+}
+
+func (a *app) openName(name string) {
+	p, err := a.w.Ensure(name)
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	a.open(p, false)
+}
+
+// show puts a page that is not a wiki page alone in the row.
+func (a *app) show(section string, p *kirigo.Page) {
+	a.leaveEditing()
+	a.section = section
+	a.kpages = map[string]*kirigo.Page{}
+	a.k.Pages.ReplaceAll(p)
+	a.drawer()
+}
+
+func (a *app) drawer() {
+	entries := []struct {
+		text, icon, key string
+		do              func()
+		svg             *ui.SVG
+	}{
+		{"Journal di oggi", "view-calendar-day", "journal", func() { a.openJournal(time.Now()) }, nil},
+		{"Tutte le pagine", "view-list-text", "all", func() { a.show("all", a.allPages()) }, nil},
+		{"Tag", "tag", "tags", func() { a.show("tags", a.tagsPage()) }, nil},
+		{"Vista grafo", "", "graph", func() { a.show("graph", a.graphPage()) }, graphIcon},
+	}
+	d := a.k.Drawer[:0]
+	for _, e := range entries {
+		d = append(d, kirigo.Action{Text: e.text, Icon: e.icon, SVG: e.svg, Checked: a.section == e.key, Do: e.do})
+	}
+	if names := a.recent.names(); len(names) > 0 {
+		d = append(d, kirigo.Action{Text: "Recenti", Heading: true, Key: "recent-heading"})
+		for _, name := range names {
+			current := a.pg != nil && a.section != "settings" && a.section != "graph" && a.pg.Name == name
+			d = append(d, kirigo.Action{
+				Text: name, Icon: "document-open-recent", Key: "recent-" + name, Checked: current,
+				Do: func() {
+					if p := a.w.Page(name); p != nil {
+						a.section = "recent"
+						a.open(p, true)
+					}
+				},
+				Menu: func(m *ui.Menu) {
+					if m.Item("Togli dai recenti").Chosen() {
+						a.recent.remove(name)
+						a.drawer()
+					}
+				},
+			})
+		}
+	}
+	a.k.Drawer = d
+	a.invalidate()
+}
+
+// sidebarFooter is the settings' button at the sidebar's bottom.
+func (a *app) sidebarFooter(c *ui.Context, collapsed bool) {
+	pal := a.k.Palette()
+	b := ui.ButtonBase(c.Key("settings-button")).Height(34).Radius(6).Padding(0, 8).Gap(8).AlignItems(ui.Center).
+		Label("Impostazioni").Tooltip("Impostazioni").Cursor(ui.CursorPointer).TextColor(pal.Text)
+	if collapsed {
+		b.Width(34).Padding(0).Justify(ui.Center)
+	}
+	if a.section == "settings" {
+		b.Background(pal.Accent.Alpha(0.25))
+	} else if b.Hovered() {
+		b.Background(pal.Hover.Alpha(0.35))
+	}
+	b.Children(func() {
+		if svg := kirigo.Icon("configure", 16); svg != nil {
+			ui.Icon(c, svg).Size(16, 16)
+		}
+		if !collapsed {
+			ui.Text(c, "Impostazioni")
+		}
+	})
+	if b.Clicked() {
+		a.show("settings", a.settingsPage())
+	}
+}
+
+func (a *app) menu() *mygo.Menu {
+	click := func(f func()) func(*mygo.MenuItem, *mygo.Window) {
+		return func(*mygo.MenuItem, *mygo.Window) { f() }
+	}
+	return mygo.NewMenu([]*mygo.MenuItem{
+		{Label: "File", Submenu: []*mygo.MenuItem{
+			{Label: "Journal di oggi", Accelerator: "CmdOrCtrl+J", Click: click(func() { a.openJournal(time.Now()) })},
+			{Label: "Tutte le pagine", Accelerator: "CmdOrCtrl+P", Click: click(func() { a.show("all", a.allPages()) })},
+			{Label: "Vista grafo", Accelerator: "CmdOrCtrl+G", Click: click(func() { a.show("graph", a.graphPage()) })},
+			mygo.Separator(),
+			{Label: "Salva", Accelerator: "CmdOrCtrl+S", Click: click(a.save)},
+			mygo.Separator(),
+			{Label: "Impostazioni…", Accelerator: "CmdOrCtrl+,", Click: click(func() { a.show("settings", a.settingsPage()) })},
+			{Role: mygo.RoleQuit},
+		}},
+		{Label: "Modifica", Submenu: []*mygo.MenuItem{
+			{Label: "Modifica la pagina", Accelerator: "CmdOrCtrl+E", Click: click(a.toggleEditing)},
+			{Label: "Barra di formattazione", Accelerator: "CmdOrCtrl+Shift+F", Click: click(a.toggleToolbar)},
+		}},
+		{Label: "Visualizza", Submenu: []*mygo.MenuItem{
+			{Label: "Riduci la barra laterale", Accelerator: "CmdOrCtrl+B", Click: click(func() { a.k.Sidebar.Toggle(); a.invalidate() })},
+			{Role: mygo.RoleToggleFullScreen},
+		}},
+	})
+}
+
+func hex(c ui.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }

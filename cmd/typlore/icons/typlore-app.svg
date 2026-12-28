@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- l'icona di TypLORE per il menu: il logo bianco su una scheda dusk, rosa Chiyuki verso il viola.
+       Solo gradienti e forme piene: niente maschere né filtri, che Qt SVG non disegna. -->
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f06aa8"/>
+      <stop offset="1" stop-color="#5b2f86"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#dusk)"/>
+  <g transform="translate(9 9) scale(1.9)" fill="#fff">
+    <path d="M2.5 3.5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1.5a1 1 0 0 1-1 1h-4.25v14.5a1 1 0 0 1-1 1H8.75a1 1 0 0 1-1-1V6H3.5a1 1 0 0 1-1-1z"/>
+    <circle cx="15" cy="11.5" r="1.75"/>
+    <rect x="18" y="10.5" width="4" height="2" rx="1"/>
+    <circle cx="15" cy="17.5" r="1.75"/>
+    <rect x="18" y="16.5" width="4" height="2" rx="1"/>
+  </g>
+</svg>

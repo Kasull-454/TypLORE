@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=TypLORE
+GenericName=Wiki
+GenericName[it]=Wiki
+Comment=A wiki like the old Logseq, written in Typst
+Comment[it]=Una wiki come la vecchia Logseq, scritta in Typst
+Exec=typlore
+Icon=typlore
+Terminal=false
+Categories=Office;
+Keywords=wiki;notes;typst;logseq;journal;outliner;
+Keywords[it]=wiki;note;appunti;typst;logseq;diario;journal;outliner;
+StartupWMClass=typlore
