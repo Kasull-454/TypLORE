@@ -13,24 +13,40 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
 > Se la usi, fallo a tuo rischio.
 
 > [!NOTE]
-> **WORK IN PROGRESS.** C'è la base: journal, pagine, collegamenti (anche alle sezioni), immagini,
-> tag, proprietà, riferimenti, recenti, vista grafo, barra di formattazione, eliminazione,
-> importazione da Logseq e versioni con git. L'outliner a blocchi (comprimere, spostare,
-> scrivere dentro il blocco) viene dopo.
+> **WORK IN PROGRESS.** Journal, pagine, collegamenti (anche alle sezioni), immagini, tag, proprietà,
+> riferimenti (anche non collegati), schede, ricerca, sezioni comprimibili, attività, preferiti,
+> recenti, vista grafo, barra di formattazione, rinomina, eliminazione, modelli, importazione da
+> Logseq e versioni con git.
 
-<p align="center"><img src="docs/pagina.png" width="720" alt="Una pagina di TypLORE con la barra di formattazione"></p>
+<p align="center"><img src="docs/pagina.png" width="720" alt="Una pagina di TypLORE con la ricerca aperta e la barra di formattazione"></p>
 
 ## Cosa fa
 
 - **Journal di oggi** all'apertura, come in Logseq: un file per giorno. Si possono spegnere nelle
   impostazioni: allora si apre l'ultima pagina, e quelli già scritti restano tra le pagine.
 - **Pagine impaginate da Typst**, nei colori di Plasma: titoli, elenchi, formule, tabelle, tutto
-  quello che Typst sa fare. Sotto, i **collegamenti** della pagina e i **riferimenti**: le pagine
-  che portano qui.
+  quello che Typst sa fare. Sotto, i **collegamenti** della pagina, i **riferimenti** (le pagine che
+  portano qui) e i **riferimenti non collegati** (quelle che la nominano senza `[[ ]]`: **Collega**
+  mette le parentesi).
+- **Schede** sotto l'intestazione, quelle di kiriGO (`kirigo.App.Tabs`): **Ctrl+clic** su un
+  collegamento apre la pagina in una scheda nuova, **Maiusc+clic** accanto (il pannello laterale);
+  Ctrl+T, Ctrl+W, Ctrl+Tab, e si riordinano trascinandole. Ognuna ha il suo **indietro e avanti**
+  (← → prima del titolo, Alt+← e Alt+→).
+- **Ricerca** (la lente nell'intestazione, o Ctrl+K): una barra sotto le schede, per pagine e testo,
+  senza badare agli accenti; ↑ ↓, Invio apre, Ctrl+Invio in una scheda nuova, Maiusc+Invio accanto,
+  Esc chiude.
+- **Sezioni comprimibili**: la freccia accanto a un titolo Typst comprime la sua sezione, fino al
+  titolo dopo dello stesso livello, senza bisogno di elenchi; menu ⋯ → Comprimi o Espandi tutte le
+  sezioni. Resta in `.typlore/sezioni`, non nella pagina.
 - **Collegamenti cliccabili** nella pagina: a un'altra pagina, a una sua sezione, a una sezione di
   questa (la pagina scorre fin lì) o a un indirizzo web, che si apre nel browser.
 - **Immagini**: il pulsante della barra di formattazione chiede un file, lo copia in `assets/`
   nella wiki e scrive `#image(…)` dov'è il cursore.
+- **Attività** (barra laterale, Ctrl+Maiusc+A): tutte le `#task` della wiki, per pagina; la casella
+  le fa DONE, o di nuovo TODO, nel file.
+- **Preferito**: la stella nell'intestazione (o Ctrl+D).
+- **Rinomina** (menu ⋯): il nome nuovo, e tutti i collegamenti a lei (`[[…]]`, `#embed`, `#tag`)
+  aggiornati, in un commit.
 - **Elimina la pagina** (menu ⋯ dell'intestazione, o tasto destro in Tutte le pagine), dopo una
   domanda che dice quante pagine portano lì: il file va nel cestino, da dove si recupera.
 - **Versioni con git**: la cartella della wiki è un repository, e ogni salvataggio (raccolti per
@@ -43,27 +59,30 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
   `assets/`. Vedi [sotto](#importare-da-logseq).
 - **Modifica** (Ctrl+E): il testo Typst con l'anteprima che si aggiorna mentre scrivi. Un errore di
   Typst dice la riga del file e lascia l'ultima versione riuscita.
+- **Completamento mentre scrivi**: dopo `[[` le pagine, dopo `#tag("` i tag, anche senza accenti;
+  ↑ ↓ per scegliere, Invio o Tab per mettere il nome (e chiudere `]]` o `")`), Esc per chiudere.
 - **Barra di formattazione** (il pulsante prima del titolo, o Ctrl+Maiusc+F): ogni pulsante scrive il
   Typst giusto attorno alla selezione o all'inizio delle righe, così non serve ricordarlo:
   - grassetto, corsivo, sottolineato, barrato, codice;
   - titoli ed elenchi (premuti di nuovo, si tolgono);
   - `[[collegamento]]`, collegamento a una sezione, collegamento web, `#tag`, `#embed`, `#prop`,
-    formule, tabelle e immagini.
-- **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo, i **Preferiti** (menu ⋯ →
-  Aggiungi ai preferiti, o Ctrl+D; quelli di Logseq arrivano con l'importazione) e le pagine
-  **Recenti** (tasto destro per toglierne una).
-- **Indietro e avanti** come in un browser: Alt+← e Alt+→ (menu Vai).
-- **Completamento mentre scrivi**: dopo `[[` le pagine, dopo `#tag("` i tag, anche senza accenti;
-  ↑ ↓ per scegliere, Invio o Tab per mettere il nome (e chiudere `]]` o `")`), Esc per chiudere. Il logo la riduce alle icone; in fondo ci sono le **Impostazioni**:
-  cartella della wiki, journal sì o no, scorciatoie, programma typst, cache delle immagini e il
-  preambolo `typlore.typ`.
+    formule, tabelle e immagini;
+  - **Inserisci un modello**: le pagine con `#prop(modello: "…")` (o il `template::` di Logseq), il
+    cui testo va dov'è il cursore.
+- **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo, Attività, i **Preferiti**
+  (quelli di Logseq arrivano con l'importazione) e le pagine **Recenti** (tasto destro per toglierne
+  una). Il logo la riduce alle icone; in fondo **Impostazioni e info** (Ctrl+,, in una scheda sua):
+  cartella della wiki, journal sì o no, versioni, importazione, scorciatoie, programma typst, cache
+  delle immagini, il preambolo `typlore.typ` e le informazioni sull'app (versione, librerie,
+  licenza, sorgenti).
 - **Scorciatoie da cambiare**: Impostazioni → Scorciatoie → Modifica… apre una finestra con tutti i
   comandi; un clic e si premono i tasti nuovi (Esc annulla, Backspace toglie la scorciatoia), e se
   due comandi hanno la stessa lo dice.
 - **Vista grafo** (Ctrl+G): pagine e tag come punti, i collegamenti come linee. Passando sopra a un
   punto si vedono i suoi vicini, con il clic si apre la pagina; i journal si mostrano a scelta.
 - **Integrata in KDE Plasma** con [libchiyuki](https://github.com/Kasull-454/libchiyuki) (kiriGO):
-  pulsanti della finestra e colori di Plasma, menu nel Menu globale, barra laterale alla Kirigami.
+  pulsanti della finestra e colori di Plasma (le scelte di `[App][typlore]` in `chiyukiappsrc` valgono
+  dalla prima finestra), menu nel Menu globale, barra laterale alla Kirigami.
 
 <p align="center"><img src="docs/grafo.png" width="720" alt="La vista grafo, con la barra laterale ridotta"></p>
 
@@ -181,14 +200,19 @@ Quelle di partenza; si cambiano nelle impostazioni, e quelle cambiate vanno in
 | Ctrl+Maiusc+F | barra di formattazione |
 | Ctrl+B | riduci la barra laterale |
 | Alt+← / Alt+→ | indietro / avanti |
+| Ctrl+K | cerca |
+| Ctrl+T / Ctrl+W | nuova scheda / chiudi la scheda |
+| Ctrl+Tab / Ctrl+Maiusc+Tab | scheda seguente / precedente |
+| Ctrl+Maiusc+A | attività |
 | Ctrl+D | aggiungi o togli dai preferiti |
 | Ctrl+, | impostazioni |
 
 ## La prova: `typlore-dummy`
 
-Un programma a parte, con pagine finte, che mostra **dove** andrebbe quello che a TypLORE manca
-ancora di Logseq: ogni pezzo ha un numero, e la guida a destra dice cos'è e dove sta. Serve a
-decidere come curare la GUI prima di scriverla.
+Un programma a parte, con pagine finte, che mostra **dove** andava quello che a TypLORE mancava di
+Logseq: ogni pezzo ha un numero, e la guida a destra dice cos'è e dove sta. È servito a decidere la
+GUI prima di scriverla; ora quei pezzi sono in TypLORE. La ricerca, invece che al centro
+dell'intestazione, è una barra sotto le schede: al centro copriva il titolo nelle finestre strette.
 
 ```bash
 go run ./cmd/typlore-dummy
@@ -211,7 +235,7 @@ go run ./cmd/typlore-dummy
 
 Le **schede** funzionano davvero: Ctrl+clic su un collegamento ne apre una, Ctrl+T, Ctrl+W, Ctrl+Tab,
 e si riordinano trascinandole; ognuna ha il suo indietro e avanti. Sono quelle di kiriGO
-(`kirigo.App.Tabs`, libchiyuki v0.5.6): una barra sola con l'intestazione, nel suo colore. In fondo
+(`kirigo.App.Tabs`, libchiyuki v0.5.6 e successive): una barra sola con l'intestazione, nel suo colore. In fondo
 alla barra laterale, sotto «Guida ai numeri», c'è **Impostazioni e info**, che si apre in una scheda.
 
 ## Struttura

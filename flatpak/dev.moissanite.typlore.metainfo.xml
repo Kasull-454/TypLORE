@@ -19,6 +19,11 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-29">
+      <description><p>Schede, ricerca, sezioni comprimibili, attività, riferimenti non collegati,
+      rinomina, modelli, preferiti, indietro e avanti, completamento, importazione da Logseq e
+      versioni con git.</p></description>
+    </release>
     <release version="0.1.0" date="2026-12-28">
       <description><p>Prima versione: journal, pagine, link, tag, proprietà, riferimenti, recenti,
       vista grafo, barra di formattazione e impostazioni.</p></description>

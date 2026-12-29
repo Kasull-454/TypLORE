@@ -20,6 +20,7 @@ type tool struct {
 	prefix      string
 	insert      string
 	pick        bool // asks for an image first (pickImage)
+	menu        bool // opens the templates' menu
 }
 
 var tools = [][]tool{
@@ -48,6 +49,7 @@ var tools = [][]tool{
 		{label: "Formula", short: "∑", wrap: [2]string{"$", "$"}},
 		{label: "Tabella", icon: "insert-table", short: "▦", insert: "#table(\n  columns: 3,\n  [‸A], [B], [C],\n  [1], [2], [3],\n)"},
 		{label: "Immagine", icon: "insert-image", short: "img", pick: true},
+		{label: "Inserisci un modello", icon: "document-new-from-template", short: "Modello", menu: true},
 	},
 }
 
@@ -133,6 +135,10 @@ func (a *app) formatBar(c *ui.Context, pc *kirigo.PageContext) {
 							ui.Text(c, t.short).FontSize(13).Bold()
 						}
 					})
+					if t.menu {
+						b.PopoverMenuButton(a.templateMenu)
+						continue
+					}
 					if b.Clicked() {
 						if t.pick {
 							a.pickImage()

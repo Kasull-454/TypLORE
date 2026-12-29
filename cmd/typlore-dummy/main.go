@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Kasull-454/libchiyuki/kde"
 	"github.com/Kasull-454/libchiyuki/kirigo"
 )
 
@@ -107,7 +108,11 @@ type dummy struct {
 	marked int // the mark the guide points at, 0 none
 }
 
+// appID names the dummy: its group in chiyukiappsrc.
+const appID = "typlore-dummy"
+
 func main() {
+	kde.SetAppID(appID) // before the first window: born with [App][typlore-dummy]
 	d := newDummy()
 	mygo.App.WhenReady(func() {
 		d.k.Menu = d.menu()
@@ -121,7 +126,7 @@ func main() {
 func newDummy() *dummy {
 	d := &dummy{guide: true, favs: map[string]bool{"Indice": true}, tasks: map[string]bool{"DONE scegliere il luogo": true}}
 	d.k.Title = "TypLORE"
-	d.k.AppID = "typlore-dummy"
+	d.k.AppID = appID
 	d.k.MenuAtStart = true
 	d.k.Sidebar = kirigo.Sidebar{Collapsible: true, ToggleAt: kirigo.ToggleLogo, Logo: ui.MustParseSVG([]byte(logo)), Footer: d.footer}
 	d.k.HeaderCenter = d.search

@@ -17,11 +17,15 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Kasull-454/libchiyuki/kde"
 	"github.com/Kasull-454/libchiyuki/kirigo"
 	"github.com/Kasull-454/typlore/core/history"
 	"github.com/Kasull-454/typlore/core/render"
 	"github.com/Kasull-454/typlore/core/wiki"
 )
+
+// appID names the app: its window's class, and its group in chiyukiappsrc.
+const appID = "typlore"
 
 //go:embed icons/typlore.svg
 var logoSVG []byte
@@ -88,14 +92,33 @@ type app struct {
 	goTo       string
 	recent     recent
 	favs       nameList // the sidebar's Preferiti
-	here       place    // where the window is, for Indietro and Avanti
-	back, fwd  []place
 	navigating bool
-	graph      graph
-	prefs      settings // the settings page
-	opts       prefs    // the app's settings, in typlorerc
-	keysOpen   bool     // the shortcuts' dialog is open
-	capturing  string   // the command whose shortcut is being pressed
+	tabs       kirigo.TabBar // the tabs under the main view's header
+	tabStates  []*tab        // what each tab shows, by index
+	tabSeq     int
+	mainKP     *kirigo.Page // the main view's page: the active tab's
+
+	query        string      // the search's
+	searchChosen int         // its result chosen with ↑ ↓
+	wantSearch   bool        // the search gets the keyboard (Ctrl+K)
+	searchOpen   bool        // the search bar is shown, at the main view's top
+	index        searchIndex // the pages' text, for the search
+	tasksDone    bool        // the tasks' page shows the done ones too
+	folds        folds       // the sections folded
+
+	unlinkedOpen  map[string]bool // the unlinked references shown, by page path
+	unlinkedCache []unlinked
+	unlinkedFor   string
+
+	renaming    *wiki.Page // the page whose new name the dialog asks
+	newName     string
+	renameErr   string
+	renameFocus bool
+	graph       graph
+	prefs       settings // the settings page
+	opts        prefs    // the app's settings, in typlorerc
+	keysOpen    bool     // the shortcuts' dialog is open
+	capturing   string   // the command whose shortcut is being pressed
 }
 
 func main() {
@@ -111,7 +134,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	mygo.App.SetName("typlore") // the window's class: typlore.desktop's StartupWMClass
+	mygo.App.SetName(appID) // the window's class: typlore.desktop's StartupWMClass
+	// libchiyuki knows the app before its first window, so that the
+	// window is born with [App][typlore] of chiyukiappsrc (its colors,
+	// its transparency), not a frame later
+	kde.SetAppID(appID)
 	a := newApp(w)
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		if a.hist != nil {
@@ -137,8 +164,11 @@ func newApp(w *wiki.Wiki) *app {
 	a.favs.loadFile(w.Root, "preferiti", 0, false)
 	a.opts = loadPrefs(prefsFile())
 	a.startHistory()
+	a.setupTabs()
+	a.folds.load(w.Root)
+	a.unlinkedOpen = map[string]bool{}
 	a.k.Title = "TypLORE"
-	a.k.AppID = "typlore"
+	a.k.AppID = appID
 	// the app's menu (≡) at the top left of the pages, beside the sidebar,
 	// as in the other kiriGO apps: not among the window's buttons
 	a.k.MenuAtStart = true
@@ -169,8 +199,8 @@ func (a *app) openJournal(d time.Time) {
 	a.open(p, true)
 }
 
-// open shows page p, alone in the row when root, else after the page
-// that led to it.
+// open shows page p in the active tab (root is kept for the callers: a
+// page beside is openSide, one in a new tab openWith).
 func (a *app) open(p *wiki.Page, root bool) {
 	a.leaveEditing()
 	a.pg = p
@@ -180,11 +210,8 @@ func (a *app) open(p *wiki.Page, root bool) {
 		a.kpages = map[string]*kirigo.Page{}
 	}
 	page := a.page(p)
-	if root || a.k.Pages.Depth() == 0 {
-		a.k.Pages.ReplaceAll(page)
-	} else {
-		a.k.Pages.PushAfter(a.k.Pages.Top(), page)
-	}
+	a.mainKP = page
+	a.k.Pages.ReplaceAll(page) // in the active tab; beside is openSide
 	a.drawer()
 	a.sync()
 }
@@ -204,6 +231,15 @@ func (a *app) show(section string, p *kirigo.Page) {
 	a.section = section
 	a.visit(place{section: section})
 	a.kpages = map[string]*kirigo.Page{}
+	p.Leading = append(a.navActions(), p.Leading...)
+	p.Actions = append([]kirigo.Action{a.searchAction()}, p.Actions...)
+	if inner := p.Content; inner != nil && !p.Bare {
+		p.Content = func(c *ui.Context, pc *kirigo.PageContext) {
+			a.searchBar(c, pc)
+			inner(c, pc)
+		}
+	}
+	a.mainKP = p
 	a.k.Pages.ReplaceAll(p)
 	a.drawer()
 }
@@ -218,6 +254,7 @@ func (a *app) drawer() {
 		{"Tutte le pagine", "view-list-text", "all", func() { a.show("all", a.allPages()) }, nil},
 		{"Tag", "tag", "tags", func() { a.show("tags", a.tagsPage()) }, nil},
 		{"Vista grafo", "", "graph", func() { a.show("graph", a.graphPage()) }, graphIcon},
+		{"Attività", "view-task", "tasks", func() { a.show("tasks", a.tasksPage()) }, nil},
 	}
 	d := a.k.Drawer[:0]
 	for _, e := range entries {
@@ -272,11 +309,14 @@ func (a *app) drawer() {
 	a.invalidate()
 }
 
+// settingsTitle is the settings' page, with the app's information.
+const settingsTitle = "Impostazioni e info"
+
 // sidebarFooter is the settings' button at the sidebar's bottom.
 func (a *app) sidebarFooter(c *ui.Context, collapsed bool) {
 	pal := a.k.Palette()
 	b := ui.ButtonBase(c.Key("settings-button")).Height(34).Radius(6).Padding(0, 8).Gap(8).AlignItems(ui.Center).
-		Label("Impostazioni").Tooltip("Impostazioni").Cursor(ui.CursorPointer).TextColor(pal.Text)
+		Label(settingsTitle).Tooltip(settingsTitle + " (Ctrl+,)").Cursor(ui.CursorPointer).TextColor(pal.Text)
 	if collapsed {
 		b.Width(34).Padding(0).Justify(ui.Center)
 	}
@@ -290,12 +330,24 @@ func (a *app) sidebarFooter(c *ui.Context, collapsed bool) {
 			ui.Icon(c, svg).Size(16, 16)
 		}
 		if !collapsed {
-			ui.Text(c, "Impostazioni")
+			ui.Text(c, settingsTitle)
 		}
 	})
 	if b.Clicked() {
-		a.show("settings", a.settingsPage())
+		a.openSettings()
 	}
+}
+
+// openSettings shows the settings in their own tab: the one they have, or
+// a new one.
+func (a *app) openSettings() {
+	for i, t := range a.tabStates {
+		if t.here.section == "settings" {
+			a.tabs.Select(i)
+			return
+		}
+	}
+	a.newTab(place{section: "settings"})
 }
 
 func (a *app) menu() *mygo.Menu {
@@ -332,7 +384,7 @@ func (a *app) menu() *mygo.Menu {
 		mygo.Separator(),
 		item("save", a.save),
 		mygo.Separator(),
-		item("settings", func() { a.show("settings", a.settingsPage()) }),
+		item("settings", a.openSettings),
 		&mygo.MenuItem{Role: mygo.RoleQuit},
 	)
 	return mygo.NewMenu([]*mygo.MenuItem{
@@ -343,8 +395,19 @@ func (a *app) menu() *mygo.Menu {
 			item("favorite", func() { a.toggleFavorite(a.pg) }),
 		}},
 		{Label: "Vai", Submenu: []*mygo.MenuItem{
+			item("search", a.focusSearch),
+			mygo.Separator(),
 			item("back", a.goBack),
 			item("forward", a.goForward),
+			mygo.Separator(),
+			item("tasks", func() { a.show("tasks", a.tasksPage()) }),
+		}},
+		{Label: "Schede", Submenu: []*mygo.MenuItem{
+			item("newtab", func() { a.newTab(place{}) }),
+			item("closetab", a.closeTab),
+			mygo.Separator(),
+			item("nexttab", a.tabs.Next),
+			item("prevtab", a.tabs.Prev),
 		}},
 		{Label: "Visualizza", Submenu: []*mygo.MenuItem{
 			item("sidebar", func() { a.k.Sidebar.Toggle(); a.invalidate() }),

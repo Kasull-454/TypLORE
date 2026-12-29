@@ -30,7 +30,7 @@ func (a *app) settingsPage() *kirigo.Page {
 		}
 	}
 	return &kirigo.Page{
-		Title: "Impostazioni",
+		Title: settingsTitle,
 		Content: func(c *ui.Context, pc *kirigo.PageContext) {
 			pal := pc.Palette
 			pre := filepath.Join(a.w.Root, wiki.PreambleName)
@@ -114,6 +114,7 @@ func (a *app) settingsPage() *kirigo.Page {
 						s.editing = !s.editing
 					}
 				})
+				a.infoRows(c, pc, f, s.version)
 			})
 			a.importResult(c, pc)
 			if s.msg != "" {

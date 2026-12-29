@@ -127,7 +127,19 @@ func TestTypstSVG(t *testing.T) {
 			t.Errorf("no link %q among %q", h, hrefs)
 		}
 	}
-	a.follow(p, "typlore:#Scena 2")
+	a.toggleFold(p, "Scena 1")
+	snap("folded", 1100)
+	a.toggleFold(p, "Scena 1")
+	a.searchOpen, a.query = true, "pagina"
+	a.sync()
+	snap("search", 1100)
+	a.searchOpen, a.query = false, ""
+	a.openWith(w.Page("Anna"), ui.Ctrl) // a tab more
+	a.tabs.Select(0)
+	a.openWith(w.Page("Anna"), ui.Shift) // and Anna beside
+	snap("tabs", 1300)
+	a.open(p, true)
+	a.follow(p, "typlore:#Scena 2", 0)
 	if a.scrollTo != "Scena 2" {
 		t.Errorf("scrollTo = %q", a.scrollTo)
 	}
@@ -135,6 +147,9 @@ func TestTypstSVG(t *testing.T) {
 	if a.scrollTo != "" {
 		t.Errorf("the section was not shown: scrollTo = %q", a.scrollTo)
 	}
+	a.askRename(p)
+	snap("rename", 1000)
+	a.renaming = nil
 	a.deleting = p
 	snap("delete", 1000)
 	a.trash = nil // no app loop here: the wiki's own trash

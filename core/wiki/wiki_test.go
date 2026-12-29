@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -139,5 +140,37 @@ func TestPreambleUpgrade(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(pre); string(b) != "// mio" {
 		t.Errorf("the user's preamble was replaced")
+	}
+}
+
+func TestRename(t *testing.T) {
+	w, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	anna, _ := w.Ensure("Anna")
+	w.Save(anna, ImportLine+"\nIo sono [[anna]].\n")
+	luca, _ := w.Ensure("Luca")
+	w.Save(luca, ImportLine+"\n[[Anna]], [[Anna|lei]], [[Anna > Infanzia]], #embed(\"Anna\"), #tag(\"anna\"), [[Annalisa]]\n")
+	changed, err := w.Rename(anna, "Anna Rossi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changed) != 3 {
+		t.Errorf("changed %q", changed)
+	}
+	src, _ := w.Page("Luca").Source()
+	want := `[[Anna Rossi]], [[Anna Rossi|lei]], [[Anna Rossi > Infanzia]], #embed("Anna Rossi"), #tag("Anna Rossi"), [[Annalisa]]`
+	if !strings.Contains(src, want) {
+		t.Errorf("Luca:\n%s", src)
+	}
+	if w.Page("Anna") != nil || w.Page("Anna Rossi") == nil {
+		t.Error("not renamed in the index")
+	}
+	if back := w.Backlinks("Anna Rossi"); len(back) != 1 {
+		t.Errorf("backlinks %v", back)
+	}
+	if _, err := w.Rename(w.Page("Luca"), "anna rossi"); err == nil {
+		t.Error("renamed over another page")
 	}
 }

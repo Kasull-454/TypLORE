@@ -77,7 +77,7 @@ modules:
         -ldflags "-s -w
         -X 'github.com/egoist/mygo.production=1'
         -X 'github.com/egoist/mygo.packageName=TypLORE'
-        -X 'github.com/egoist/mygo.packageVersion=0.1.0'
+        -X 'github.com/egoist/mygo.packageVersion=0.2.0'
         -X 'github.com/egoist/mygo.packageIdentifier=dev.moissanite.typlore'"
         -o typlore ./cmd/typlore
       - install -Dm755 typlore /app/bin/typlore

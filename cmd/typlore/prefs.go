@@ -36,13 +36,19 @@ var commands = []command{
 	{"all", "Tutte le pagine", "CmdOrCtrl+P"},
 	{"graph", "Vista grafo", "CmdOrCtrl+G"},
 	{"save", "Salva", "CmdOrCtrl+S"},
-	{"settings", "Impostazioni", "CmdOrCtrl+,"},
+	{"settings", "Impostazioni e info", "CmdOrCtrl+,"},
 	{"edit", "Modifica la pagina", "CmdOrCtrl+E"},
 	{"toolbar", "Barra di formattazione", "CmdOrCtrl+Shift+F"},
 	{"sidebar", "Riduci la barra laterale", "CmdOrCtrl+B"},
 	{"back", "Indietro", "Alt+Left"},
 	{"forward", "Avanti", "Alt+Right"},
 	{"favorite", "Aggiungi o togli dai preferiti", "CmdOrCtrl+D"},
+	{"search", "Cerca", "CmdOrCtrl+K"},
+	{"tasks", "Attività", "CmdOrCtrl+Shift+A"},
+	{"newtab", "Nuova scheda", "CmdOrCtrl+T"},
+	{"closetab", "Chiudi la scheda", "CmdOrCtrl+W"},
+	{"nexttab", "Scheda seguente", "CmdOrCtrl+Tab"},
+	{"prevtab", "Scheda precedente", "CmdOrCtrl+Shift+Tab"},
 }
 
 func defaultKey(id string) string {

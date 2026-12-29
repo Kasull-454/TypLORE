@@ -40,13 +40,27 @@ func (a *app) sync() {
 			Text: "Barra di formattazione", Icon: "draw-text", Checked: on && a.toolbar,
 			Do: func() { a.focus(p); a.toggleToolbar() },
 		}}
+		if kp == a.mainKP {
+			kp.Leading = append(a.navActions(), kp.Leading...)
+		}
+		main := kp == a.mainKP
+		star, starText := "non-starred", "Aggiungi ai preferiti (Ctrl+D)"
+		if a.favs.has(p.Name) {
+			star, starText = "starred", "Togli dai preferiti (Ctrl+D)"
+		}
 		kp.Actions = []kirigo.Action{{
+			Text: starText, Icon: star, Checked: a.favs.has(p.Name),
+			Do: func() { a.toggleFavorite(p) },
+		}, {
 			Text: "Modifica", Icon: "document-edit", Checked: on && a.editing,
 			Do: func() { a.focus(p); a.toggleEditing() },
 		}, {
 			Text: "Altro", Icon: "overflow-menu",
 			Menu: func(m *ui.Menu) { a.pageMenu(m, p) },
 		}}
+		if main {
+			kp.Actions = append([]kirigo.Action{a.searchAction()}, kp.Actions...)
+		}
 	}
 	a.invalidate()
 }
@@ -116,7 +130,11 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 		src = s
 	}
 
+	if a.mainKP != nil && a.mainKP.Key == "page:"+p.Path {
+		a.searchBar(c, pc)
+	}
 	a.banners(c, pc)
+	a.renameDialog(c, pc)
 	if here && a.toolbar {
 		a.formatBar(c, pc)
 	}
@@ -157,8 +175,8 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 		kirigo.Heading(c, pc, "Collegamenti", 4)
 		ui.Row(c).Gap(6).Wrap().Children(func() {
 			for i, l := range links {
-				if ui.Button(c.Key(i), l).Clicked() {
-					a.openName(l)
+				if b := ui.Button(c.Key(i), l).Tooltip("Ctrl+clic: in una scheda nuova · Maiusc+clic: accanto"); b.Clicked() {
+					a.openNameWith(l, b.ClickModifiers())
 				}
 			}
 		})
@@ -173,9 +191,10 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 			ui.Text(c, b.Name).TextColor(pal.ViewText)
 		}).Cursor(ui.CursorPointer)
 		if card.Clicked() {
-			a.open(b, false)
+			a.openWith(b, card.ClickModifiers())
 		}
 	}
+	a.unlinkedSection(c, pc, p)
 }
 
 // later renders the draft after a pause in the typing.
@@ -194,6 +213,10 @@ const pause = 400 * time.Millisecond
 // missing or stale (keeping the last good one meanwhile).
 func (a *app) picture(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page, src string) {
 	pal := pc.Palette
+	// the sections folded, the headings' anchors: what typst lays out
+	if !strings.Contains(p.Path, "@") { // not an old version of the history
+		src = foldSource(src, a.folds.of(p.Path))
+	}
 	inputs := map[string]string{
 		"title":  p.Name,
 		"fg":     hex(pal.ViewText),
@@ -229,7 +252,7 @@ func (a *app) picture(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page, src s
 	switch {
 	case svg != nil:
 		w, h := svg.Size()
-		if max := pc.Width - 32; w > max && max > 0 {
+		if max := pc.Width - 32 - foldMargin; w > max && max > 0 {
 			w, h = max, h*max/w
 		}
 		a.mu.Lock()
@@ -308,7 +331,7 @@ func (a *app) allPages() *kirigo.Page {
 					})
 				}).Cursor(ui.CursorPointer).PopoverMenu(func(m *ui.Menu) { a.pageMenu(m, p) })
 				if card.Clicked() {
-					a.open(p, false)
+					a.openWith(p, card.ClickModifiers())
 				}
 			}
 		},

@@ -26,36 +26,45 @@ func (a *app) pageImage(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page, svg
 	if vw > 0 {
 		scale = w / float32(vw)
 	}
-	ui.Column(c.Key("picture")).Width(w).Height(h).Shrink(0).Children(func() {
-		ui.Image(c, svg).Width(w).Height(h)
-		for i, im := range pics {
-			ui.Image(c.Key(fmt.Sprint("pic-", i)), im.src).Absolute().
-				Left(float32(im.x) * scale).Top(float32(im.y) * scale).
-				Width(float32(im.w) * scale).Height(float32(im.h) * scale)
-		}
-		for i, l := range links {
-			x, y := float32(l.X)*scale, float32(l.Y)*scale
-			lw, lh := float32(l.W)*scale, float32(l.H)*scale
-			if strings.HasPrefix(l.Href, render.Anchor) {
-				name := strings.TrimPrefix(l.Href, render.Anchor)
-				if a.pg == p && a.scrollTo != "" && strings.EqualFold(strings.TrimSpace(name), a.scrollTo) {
-					// as tall as the rest of the page, so that the section
-					// comes to the top, not to the bottom
-					ui.Column(c.Key(fmt.Sprint("anchor-", i))).Absolute().Left(0).Top(max(y-8, 0)).
-						Width(1).Height(max(h-y+8, lh)).ScrollIntoView()
-					a.scrollTo = ""
+	raw, _ := p.Source()
+	ui.Row(c.Key("picture-row")).Shrink(0).Children(func() {
+		ui.Column(c.Key("fold-margin")).Width(foldMargin).Height(h).Shrink(0).Children(func() {
+			if !strings.Contains(p.Path, "@") {
+				a.foldArrows(c, pal.Text, pal.MutedText, p, raw, links, scale)
+			}
+		})
+		ui.Column(c.Key("picture")).Width(w).Height(h).Shrink(0).Children(func() {
+			ui.Image(c, svg).Width(w).Height(h)
+			for i, im := range pics {
+				ui.Image(c.Key(fmt.Sprint("pic-", i)), im.src).Absolute().
+					Left(float32(im.x) * scale).Top(float32(im.y) * scale).
+					Width(float32(im.w) * scale).Height(float32(im.h) * scale)
+			}
+			for i, l := range links {
+				x, y := float32(l.X)*scale, float32(l.Y)*scale
+				lw, lh := float32(l.W)*scale, float32(l.H)*scale
+				if strings.HasPrefix(l.Href, render.Anchor) {
+					name := strings.TrimPrefix(l.Href, render.Anchor)
+					if a.pg == p && a.scrollTo != "" && strings.EqualFold(strings.TrimSpace(name), a.scrollTo) {
+						// as tall as the rest of the page, so that the section
+						// comes to the top, not to the bottom
+						ui.Column(c.Key(fmt.Sprint("anchor-", i))).Absolute().Left(0).Top(max(y-8, 0)).
+							Width(1).Height(max(h-y+8, lh)).ScrollIntoView()
+						a.scrollTo = ""
+					}
+					continue
 				}
-				continue
+				b := ui.ButtonBase(c.Key(fmt.Sprint("link-", i))).Absolute().Left(x).Top(y).Size(lw, lh).
+					Radius(3).Cursor(ui.CursorPointer).Label(linkLabel(l.Href)).
+					Tooltip(linkLabel(l.Href) + " · Ctrl+clic: in una scheda nuova · Maiusc+clic: accanto")
+				if b.Hovered() {
+					b.Background(pal.Link.Alpha(0.15))
+				}
+				if b.Clicked() {
+					a.follow(p, l.Href, b.ClickModifiers())
+				}
 			}
-			b := ui.ButtonBase(c.Key(fmt.Sprint("link-", i))).Absolute().Left(x).Top(y).Size(lw, lh).
-				Radius(3).Cursor(ui.CursorPointer).Label(linkLabel(l.Href)).Tooltip(linkLabel(l.Href))
-			if b.Hovered() {
-				b.Background(pal.Link.Alpha(0.15))
-			}
-			if b.Clicked() {
-				a.follow(p, l.Href)
-			}
-		}
+		})
 	})
 }
 
@@ -78,7 +87,7 @@ func linkLabel(href string) string {
 
 // follow goes where href of page from leads: another page of the wiki,
 // a section of it or of this page, or a web address in the browser.
-func (a *app) follow(from *wiki.Page, href string) {
+func (a *app) follow(from *wiki.Page, href string, mods ui.Modifiers) {
 	rest, ok := strings.CutPrefix(href, "typlore:")
 	if !ok {
 		go func() {
@@ -95,7 +104,7 @@ func (a *app) follow(from *wiki.Page, href string) {
 		a.sync()
 		return
 	}
-	a.openName(page)
+	a.openNameWith(page, mods)
 	a.scrollTo = strings.TrimSpace(section)
 	a.invalidate()
 }
@@ -114,6 +123,24 @@ func (a *app) pageMenu(m *ui.Menu, p *wiki.Page) {
 	if a.hist != nil && m.Item("Cronologia…").Chosen() {
 		a.openHistory(p)
 	}
+	if m.Item("Rinomina…").Chosen() {
+		a.askRename(p)
+	}
+	m.Separator()
+	if m.Item("Comprimi tutte le sezioni").Chosen() {
+		a.foldAll(p, true)
+	}
+	if m.Item("Espandi tutte le sezioni").Chosen() {
+		a.foldAll(p, false)
+	}
+	m.Separator()
+	if m.Item("Apri in una scheda nuova").Chosen() {
+		a.newTab(place{page: p.Name})
+	}
+	if m.Item("Apri accanto").Chosen() {
+		a.openSide(p)
+	}
+	m.Separator()
 	if m.Item("Elimina la pagina…").Chosen() {
 		a.deleting, a.notice = p, ""
 		if a.pg != p && a.section != "all" {

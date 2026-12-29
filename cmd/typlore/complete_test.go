@@ -82,17 +82,17 @@ func TestCompletionInEditor(t *testing.T) {
 	a.open(anna, true)
 	a.show("all", a.allPages())
 	a.goBack()
-	if a.pg != anna || a.here.page != "Anna" {
-		t.Errorf("back: at %+v", a.here)
+	if a.pg != anna || a.cur().here.page != "Anna" {
+		t.Errorf("back: at %+v", a.cur().here)
 	}
 	a.goBack()
-	if a.here.page != "Scena" {
-		t.Errorf("back again: at %+v", a.here)
+	if a.cur().here.page != "Scena" {
+		t.Errorf("back again: at %+v", a.cur().here)
 	}
 	a.goForward()
 	a.goForward()
-	if a.here.section != "all" {
-		t.Errorf("forward: at %+v", a.here)
+	if a.cur().here.section != "all" {
+		t.Errorf("forward: at %+v", a.cur().here)
 	}
 	a.toggleFavorite(anna)
 	if !a.favs.has("Anna") || a.k.Drawer[len(a.k.Drawer)-1].Text == "" {

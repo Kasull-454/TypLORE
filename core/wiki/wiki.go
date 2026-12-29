@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -347,4 +348,76 @@ func (w *Wiki) AddAsset(src string) (string, error) {
 		name = fmt.Sprintf("%s-%d%s", stem, i+1, ext)
 	}
 	return "/" + AssetsDir + "/" + name, nil
+}
+
+// Rename gives page p the name to: its file moves, and every link to it
+// in the wiki ([[…]], #wikilink, #embed, #tag) says the new name. It
+// returns the files it changed, the page's own old and new path among
+// them, for a commit.
+func (w *Wiki) Rename(p *Page, to string) ([]string, error) {
+	to = strings.TrimSpace(to)
+	switch {
+	case p.Journal:
+		return nil, errors.New("un journal non si rinomina: il suo nome è la sua data")
+	case to == "":
+		return nil, errors.New("il nome nuovo è vuoto")
+	case strings.EqualFold(to, p.Name) && to == p.Name:
+		return nil, nil
+	}
+	if q := w.Page(to); q != nil && q != p {
+		return nil, fmt.Errorf("c'è già una pagina «%s»", q.Name)
+	}
+	old := p.Name
+	oldPath := p.Path
+	newPath := filepath.Join(w.Root, "pages", FileOfName(to)+".typ")
+	changed := []string{}
+	for _, q := range w.Pages() {
+		src, err := q.Source()
+		if err != nil {
+			return changed, err
+		}
+		out := RenameLinks(src, old, to)
+		if out == src {
+			continue
+		}
+		path := q.Path
+		if q == p {
+			path = newPath
+		}
+		if err := os.WriteFile(q.Path, []byte(out), 0o644); err != nil {
+			return changed, err
+		}
+		if path == q.Path {
+			changed = append(changed, q.Path)
+		}
+	}
+	if err := os.Rename(oldPath, newPath); err != nil {
+		return changed, err
+	}
+	changed = append(changed, oldPath, newPath)
+	return changed, w.Rescan()
+}
+
+// RenameLinks is src with its links to the page old saying to: [[old]],
+// [[old|testo]], [[old > Sezione]], #wikilink("old"…), #embed("old"),
+// #tag("old"), the names matched as the wiki does (lower case).
+func RenameLinks(src, old, to string) string {
+	q := regexp.QuoteMeta(old)
+	quoted := strings.ReplaceAll(strings.ReplaceAll(to, `\`, `\\`), `"`, `\"`)
+	src = regexp.MustCompile(`(?i)\[\[\s*`+q+`\s*(\||>|\]\])`).ReplaceAllStringFunc(src, func(m string) string {
+		end := m[len(m)-1:]
+		if strings.HasSuffix(m, "]]") {
+			end = "]]"
+		}
+		sep := ""
+		if end == ">" {
+			sep = " "
+		}
+		return "[[" + to + sep + end
+	})
+	for _, fn := range []string{"wikilink", "embed", "tag"} {
+		re := regexp.MustCompile(`(?i)#` + fn + `\(\s*"` + regexp.QuoteMeta(strings.ReplaceAll(old, `"`, `\"`)) + `"`)
+		src = re.ReplaceAllLiteralString(src, `#`+fn+`("`+quoted+`"`)
+	}
+	return src
 }
