@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -29,6 +30,29 @@ type Report struct {
 	// Warnings are, for each kind of thing kept as it was, how many pages
 	// have it.
 	Warnings map[string]int
+	// Favorites are the graph's favorite pages (:favorites of its
+	// logseq/config.edn) that the import has.
+	Favorites []string
+}
+
+var favoritesRe = regexp.MustCompile(`(?s):favorites\s*\[(.*?)\]`)
+var ednStringRe = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"`)
+
+// favorites is the :favorites of the graph's config.edn.
+func favorites(src string) []string {
+	b, err := os.ReadFile(filepath.Join(src, "logseq", "config.edn"))
+	if err != nil {
+		return nil
+	}
+	m := favoritesRe.FindSubmatch(b)
+	if m == nil {
+		return nil
+	}
+	var out []string
+	for _, s := range ednStringRe.FindAllSubmatch(m[1], -1) {
+		out = append(out, strings.ReplaceAll(string(s[1]), `\"`, `"`))
+	}
+	return out
 }
 
 // Progress is called with how many of the graph's files are done.
@@ -197,6 +221,11 @@ func Graph(src string, w *wiki.Wiki, opts Options, progress Progress) (Report, e
 	}
 	if progress != nil {
 		progress(len(files)*2, len(files)*2)
+	}
+	for _, f := range favorites(src) {
+		if names[strings.ToLower(f)] {
+			rep.Favorites = append(rep.Favorites, f)
+		}
 	}
 	sort.Strings(rep.Skipped)
 	sort.Strings(rep.Failed)

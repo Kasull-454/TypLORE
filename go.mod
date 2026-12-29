@@ -6,6 +6,7 @@ require (
 	github.com/Kasull-454/libchiyuki v0.5.5
 	github.com/egoist/mygo v0.7.3
 	github.com/go-git/go-git/v5 v5.19.5
+	golang.org/x/text v0.44.0
 )
 
 require (
@@ -31,6 +32,5 @@ require (
 	golang.org/x/image v0.46.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 )

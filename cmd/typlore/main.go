@@ -69,7 +69,8 @@ type app struct {
 	sel      [2]int // the editor's selection, in runes
 	setSel   bool   // sel goes to the editor in the next frame
 
-	toolbar bool // the formatting bar is shown
+	toolbar bool       // the formatting bar is shown
+	comp    completion // the names that complete what is typed
 
 	scrollTo string                  // the section of a.pg to show, once its picture has it
 	deleting *wiki.Page              // the page whose deletion waits for a yes
@@ -82,15 +83,19 @@ type app struct {
 	shown map[string]*shown // by page path
 	look  string            // the colors the SVGs were made in
 
-	kpages    map[string]*kirigo.Page // the pages' pages in the row, by path
-	section   string
-	goTo      string
-	recent    recent
-	graph     graph
-	prefs     settings // the settings page
-	opts      prefs    // the app's settings, in typlorerc
-	keysOpen  bool     // the shortcuts' dialog is open
-	capturing string   // the command whose shortcut is being pressed
+	kpages     map[string]*kirigo.Page // the pages' pages in the row, by path
+	section    string
+	goTo       string
+	recent     recent
+	favs       nameList // the sidebar's Preferiti
+	here       place    // where the window is, for Indietro and Avanti
+	back, fwd  []place
+	navigating bool
+	graph      graph
+	prefs      settings // the settings page
+	opts       prefs    // the app's settings, in typlorerc
+	keysOpen   bool     // the shortcuts' dialog is open
+	capturing  string   // the command whose shortcut is being pressed
 }
 
 func main() {
@@ -129,6 +134,7 @@ func main() {
 func newApp(w *wiki.Wiki) *app {
 	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}, trash: mygo.Shell.TrashItem}
 	a.recent.load(w.Root)
+	a.favs.loadFile(w.Root, "preferiti", 0, false)
 	a.opts = loadPrefs(prefsFile())
 	a.startHistory()
 	a.k.Title = "TypLORE"
@@ -169,6 +175,7 @@ func (a *app) open(p *wiki.Page, root bool) {
 	a.leaveEditing()
 	a.pg = p
 	a.recent.add(p.Name)
+	a.visit(place{page: p.Name})
 	if root {
 		a.kpages = map[string]*kirigo.Page{}
 	}
@@ -195,6 +202,7 @@ func (a *app) openName(name string) {
 func (a *app) show(section string, p *kirigo.Page) {
 	a.leaveEditing()
 	a.section = section
+	a.visit(place{section: section})
 	a.kpages = map[string]*kirigo.Page{}
 	a.k.Pages.ReplaceAll(p)
 	a.drawer()
@@ -217,6 +225,27 @@ func (a *app) drawer() {
 			continue
 		}
 		d = append(d, kirigo.Action{Text: e.text, Icon: e.icon, SVG: e.svg, Checked: a.section == e.key, Do: e.do})
+	}
+	if names := a.favs.names(); len(names) > 0 {
+		d = append(d, kirigo.Action{Text: "Preferiti", Heading: true, Key: "favs-heading"})
+		for _, name := range names {
+			current := a.pg != nil && a.section != "settings" && a.section != "graph" && a.section != "all" && a.section != "tags" && a.pg.Name == name
+			d = append(d, kirigo.Action{
+				Text: name, Icon: "starred", Key: "fav-" + name, Checked: current,
+				Do: func() {
+					if p := a.w.Page(name); p != nil {
+						a.section = "fav"
+						a.open(p, true)
+					}
+				},
+				Menu: func(m *ui.Menu) {
+					if m.Item("Togli dai preferiti").Chosen() {
+						a.favs.remove(name)
+						a.drawer()
+					}
+				},
+			})
+		}
 	}
 	if names := a.recent.names(); len(names) > 0 {
 		d = append(d, kirigo.Action{Text: "Recenti", Heading: true, Key: "recent-heading"})
@@ -311,6 +340,11 @@ func (a *app) menu() *mygo.Menu {
 		{Label: "Modifica", Submenu: []*mygo.MenuItem{
 			item("edit", a.toggleEditing),
 			item("toolbar", a.toggleToolbar),
+			item("favorite", func() { a.toggleFavorite(a.pg) }),
+		}},
+		{Label: "Vai", Submenu: []*mygo.MenuItem{
+			item("back", a.goBack),
+			item("forward", a.goForward),
 		}},
 		{Label: "Visualizza", Submenu: []*mygo.MenuItem{
 			item("sidebar", func() { a.k.Sidebar.Toggle(); a.invalidate() }),

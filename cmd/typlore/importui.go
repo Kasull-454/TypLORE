@@ -121,6 +121,9 @@ func (a *app) importResult(c *ui.Context, pc *kirigo.PageContext) {
 	if len(r.Renamed) > 0 {
 		msg += fmt.Sprintf(" %d avevano lo stesso nome di un'altra a meno delle maiuscole: sono «… (2)».", len(r.Renamed))
 	}
+	if len(r.Favorites) > 0 {
+		msg += fmt.Sprintf(" I preferiti di Logseq (%d) sono tra i Preferiti.", len(r.Favorites))
+	}
 	kirigo.InlineMessage(c.Key("import-done"), pc, kirigo.Positive, msg)
 	if len(r.Warnings) > 0 {
 		keys := make([]string, 0, len(r.Warnings))
@@ -165,6 +168,11 @@ func (a *app) runImport() {
 		update(func() {
 			st.running = false
 			st.report, st.err = &rep, err
+			for _, f := range rep.Favorites {
+				if p := a.w.Page(f); p != nil {
+					a.favs.add(p.Name) // Logseq's favorites, the sidebar's Preferiti
+				}
+			}
 			a.drawer()
 		})
 	}()

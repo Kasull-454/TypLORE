@@ -40,6 +40,9 @@ var commands = []command{
 	{"edit", "Modifica la pagina", "CmdOrCtrl+E"},
 	{"toolbar", "Barra di formattazione", "CmdOrCtrl+Shift+F"},
 	{"sidebar", "Riduci la barra laterale", "CmdOrCtrl+B"},
+	{"back", "Indietro", "Alt+Left"},
+	{"forward", "Avanti", "Alt+Right"},
+	{"favorite", "Aggiungi o togli dai preferiti", "CmdOrCtrl+D"},
 }
 
 func defaultKey(id string) string {

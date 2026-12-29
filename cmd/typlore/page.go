@@ -135,7 +135,8 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 				a.toggleEditing()
 			}
 		})
-		ed := ui.TextArea(c.Key("editor"), &a.draft).Font("monospace").MinHeight(260)
+		ed := ui.TextArea(c.Key("editor"), &a.draft).Font("monospace").MinHeight(260).
+			OnTextKey(a.completionKey)
 		if a.setSel {
 			ed.Focus().SetTextSelection(a.sel[0], a.sel[1])
 			a.setSel = false
@@ -146,6 +147,8 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 			a.dirty = true
 			a.later()
 		}
+		a.updateCompletion()
+		a.completionList(c, pc)
 	}
 
 	a.picture(c, pc, p, src)

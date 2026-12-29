@@ -49,8 +49,12 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
   - titoli ed elenchi (premuti di nuovo, si tolgono);
   - `[[collegamento]]`, collegamento a una sezione, collegamento web, `#tag`, `#embed`, `#prop`,
     formule, tabelle e immagini.
-- **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo e le pagine **Recenti**
-  (tasto destro per toglierne una). Il logo la riduce alle icone; in fondo ci sono le **Impostazioni**:
+- **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo, i **Preferiti** (menu ⋯ →
+  Aggiungi ai preferiti, o Ctrl+D; quelli di Logseq arrivano con l'importazione) e le pagine
+  **Recenti** (tasto destro per toglierne una).
+- **Indietro e avanti** come in un browser: Alt+← e Alt+→ (menu Vai).
+- **Completamento mentre scrivi**: dopo `[[` le pagine, dopo `#tag("` i tag, anche senza accenti;
+  ↑ ↓ per scegliere, Invio o Tab per mettere il nome (e chiudere `]]` o `")`), Esc per chiudere. Il logo la riduce alle icone; in fondo ci sono le **Impostazioni**:
   cartella della wiki, journal sì o no, scorciatoie, programma typst, cache delle immagini e il
   preambolo `typlore.typ`.
 - **Scorciatoie da cambiare**: Impostazioni → Scorciatoie → Modifica… apre una finestra con tutti i
@@ -176,7 +180,38 @@ Quelle di partenza; si cambiano nelle impostazioni, e quelle cambiate vanno in
 | Ctrl+S | salva |
 | Ctrl+Maiusc+F | barra di formattazione |
 | Ctrl+B | riduci la barra laterale |
+| Alt+← / Alt+→ | indietro / avanti |
+| Ctrl+D | aggiungi o togli dai preferiti |
 | Ctrl+, | impostazioni |
+
+## La prova: `typlore-dummy`
+
+Un programma a parte, con pagine finte, che mostra **dove** andrebbe quello che a TypLORE manca
+ancora di Logseq: ogni pezzo ha un numero, e la guida a destra dice cos'è e dove sta. Serve a
+decidere come curare la GUI prima di scriverla.
+
+```bash
+go run ./cmd/typlore-dummy
+```
+
+<p align="center"><img src="docs/dummy.png" width="720" alt="typlore-dummy: le schede sotto l'intestazione, i numeri e la guida"></p>
+
+| # | Cosa | Dove |
+|---|---|---|
+| 1 | Indietro e avanti | intestazione, prima del titolo |
+| 2 | Ricerca (Ctrl+K) | al centro dell'intestazione |
+| 3 | Preferito (stella) | intestazione, a destra |
+| 4 | **Schede** | sotto l'intestazione della vista principale |
+| 5 | Sezioni comprimibili | accanto ai titoli |
+| 6 | Attività | barra laterale e pagina |
+| 7 | Riferimenti non collegati | sotto i Riferimenti |
+| 8 | Rinomina | menu ⋯, doppio clic sul titolo |
+| 9 | Pannello laterale (Maiusc+clic) | a destra della pagina |
+| 10 | Modelli | barra di formattazione |
+
+Le **schede** funzionano davvero: Ctrl+clic su un collegamento ne apre una, Ctrl+T, Ctrl+W, Ctrl+Tab;
+ognuna ha il suo indietro e avanti. Sono scritte in [`cmd/typlore-dummy/tabbar.go`](cmd/typlore-dummy/tabbar.go)
+come un componente a sé (`TabBar`), da portare in kiriGO (libchiyuki) così com'è.
 
 ## Struttura
 
@@ -188,6 +223,7 @@ Quelle di partenza; si cambiano nelle impostazioni, e quelle cambiate vanno in
 - `core/history` — le versioni in git (go-git).
 - `cmd/typlore` — la finestra ([MyGo](https://github.com/egoist/mygo) e kiriGO), la barra di
   formattazione, la vista grafo, le impostazioni; `install.sh` e il launcher.
+- `cmd/typlore-dummy` — la prova della GUI, con le schede.
 - `flatpak/` — il manifest e il metainfo.
 
 ```bash

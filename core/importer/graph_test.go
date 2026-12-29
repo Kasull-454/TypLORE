@@ -23,6 +23,8 @@ func TestGraph(t *testing.T) {
 	os.WriteFile(filepath.Join(src, "pages", "Anna.md"), []byte("- {{embed [[Mondo/Città]]}}\n"), 0o644)
 	os.WriteFile(filepath.Join(src, "journals", "2024_04_26.md"), []byte("- TODO scrivere\n"), 0o644)
 	os.WriteFile(filepath.Join(src, "assets", "mappa.png"), []byte("png"), 0o644)
+	os.MkdirAll(filepath.Join(src, "logseq"), 0o755)
+	os.WriteFile(filepath.Join(src, "logseq", "config.edn"), []byte("{:favorites [\"anna\" \"Nessuna\"]\n :hidden []}"), 0o644)
 	os.WriteFile(filepath.Join(src, "pages", "luca.md"), []byte("- uno\n"), 0o644)
 	os.WriteFile(filepath.Join(src, "pages", "Luca.md"), []byte("- due\n"), 0o644)
 
@@ -35,6 +37,9 @@ func TestGraph(t *testing.T) {
 	rep, err := Graph(src, w, Options{}, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(rep.Favorites) != 1 || rep.Favorites[0] != "anna" {
+		t.Errorf("favorites %q", rep.Favorites)
 	}
 	if len(rep.Renamed) != 1 || w.Page("Luca (2)") == nil {
 		t.Errorf("renamed %q", rep.Renamed)

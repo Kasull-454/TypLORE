@@ -104,6 +104,13 @@ func (a *app) follow(from *wiki.Page, href string) {
 
 // pageMenu is page p's menu: in its header's "Altro" and on its card.
 func (a *app) pageMenu(m *ui.Menu, p *wiki.Page) {
+	fav := "Aggiungi ai preferiti"
+	if a.favs.has(p.Name) {
+		fav = "Togli dai preferiti"
+	}
+	if m.Item(fav).Chosen() {
+		a.toggleFavorite(p)
+	}
 	if a.hist != nil && m.Item("Cronologia…").Chosen() {
 		a.openHistory(p)
 	}
@@ -163,6 +170,7 @@ func (a *app) deletePage(p *wiki.Page) {
 		return
 	}
 	a.recent.remove(p.Name)
+	a.favs.remove(p.Name)
 	a.versionedNow(p.Path, "Eliminata: "+p.Name)
 	a.mu.Lock()
 	delete(a.shown, p.Path)
@@ -216,4 +224,18 @@ func (a *app) pickImage() {
 // as wide as the page, on a line of its own.
 func imageTool(path string) tool {
 	return tool{insert: "#image(\"" + strings.ReplaceAll(path, `"`, `\"`) + "\", width: 100%)\n‸"}
+}
+
+// toggleFavorite puts page p among the sidebar's Preferiti, or takes it
+// out.
+func (a *app) toggleFavorite(p *wiki.Page) {
+	if p == nil {
+		return
+	}
+	if a.favs.has(p.Name) {
+		a.favs.remove(p.Name)
+	} else {
+		a.favs.add(p.Name)
+	}
+	a.drawer()
 }
