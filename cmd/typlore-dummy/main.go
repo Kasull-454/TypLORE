@@ -288,6 +288,9 @@ func (d *dummy) mainPage() *kirigo.Page {
 		Title: t.name,
 		Key:   "main",
 		Bare:  true,
+		// the header's color under the header too: header and tabs are one
+		// bar; the page below paints the view's color
+		Background: d.k.Palette().Header,
 		Leading: []kirigo.Action{
 			{Text: "Indietro (Alt+←) ①", Icon: "go-previous", Do: d.back},
 			{Text: "Avanti (Alt+→) ①", Icon: "go-next", Do: d.forward},
@@ -308,7 +311,7 @@ func (d *dummy) mainPage() *kirigo.Page {
 				ui.Column(c).Grow(1).Children(func() { d.tabs.View(c, pal) })
 			})
 			ui.Row(c.Key("tabs-badge")).Absolute().Top(8).Right(12).Children(func() { d.badge(c, pal, 4) })
-			ui.Row(c.Key("body")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			ui.Row(c.Key("body")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Background(pal.View).Children(func() {
 				ui.Scroll(c.Key("page-scroll")).Grow(1).Padding(24, 32).Gap(14).Children(func() {
 					d.results(c, pc)
 					ui.Row(c.Key("header-marks")).Gap(6).AlignItems(ui.Center).Children(func() {

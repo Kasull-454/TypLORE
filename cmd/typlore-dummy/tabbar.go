@@ -79,8 +79,9 @@ func (t *TabBar) Close(i int) {
 	t.Select(t.Active)
 }
 
-// View draws the bar: a row as tall as a button, the header's color, with
-// a line under it, the active tab as the page under it (the view's color).
+// View draws the bar under the header, as one bar with it: the header's
+// color, a line under the tabs, the active tab in the color of the page
+// under it (the view's).
 func (t *TabBar) View(c *ui.Context, p kirigo.Palette) {
 	if len(t.Tabs) == 0 {
 		return
@@ -90,7 +91,12 @@ func (t *TabBar) View(c *ui.Context, p kirigo.Palette) {
 		maxW = 220
 	}
 	active := t.Active
-	ui.Row(c.Key("kirigo-tabbar")).Height(36).Shrink(0).Padding(0, 8).Gap(2).AlignItems(ui.End).
+	// one bar with the header: its color, and 1 DIP up over the header's
+	// line, so that the line is under the tabs alone. The page under the
+	// header has the header's color too (Page.Background), so that the
+	// two are one surface; in kirigo the tabs would be drawn with the
+	// header's own color.
+	ui.Row(c.Key("kirigo-tabbar")).Height(37).Shrink(0).Margin(-1, 0, 0, 0).Padding(0, 8).Gap(2).AlignItems(ui.End).
 		Background(p.Header).BorderWidth(0, 0, 1, 0).BorderColor(p.Separator).Children(func() {
 		tabs := ui.TabsBase(c, &active, len(t.Tabs))
 		tabs.List.Gap(2).Shrink(1).MinWidth(0).AlignItems(ui.End).Children(func() {
