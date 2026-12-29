@@ -35,7 +35,22 @@ func TestTabs(t *testing.T) {
 	if d.side != "Anna" {
 		t.Errorf("shift+click: side %q", d.side)
 	}
-	d.tabs.Close(0)
+	d.openSettings()
+	if d.cur().name != settingsName || d.tabs.Tabs[d.tabs.Active].Icon != "configure" {
+		t.Errorf("settings tab: %q", d.cur().name)
+	}
+	n := len(d.tabs.Tabs)
+	d.openSettings() // the same tab again, not a new one
+	if len(d.tabs.Tabs) != n {
+		t.Error("a second settings tab")
+	}
+	d.tabs.Move(0, 1) // dragged: the pages follow
+	if d.open[1].name != d.tabs.Tabs[1].Title {
+		t.Errorf("moved: %q vs %q", d.open[1].name, d.tabs.Tabs[1].Title)
+	}
+	for len(d.tabs.Tabs) > 1 {
+		d.tabs.Close(0)
+	}
 	d.tabs.Close(0) // the last tab stays
 	if len(d.tabs.Tabs) != 1 {
 		t.Errorf("last tab closed: %+v", d.tabs.Tabs)

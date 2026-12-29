@@ -3,8 +3,8 @@
 // and a guide that says what each number is: to decide how the GUI takes
 // them. The pages are made up and drawn with MyGO's text, not typst.
 //
-// The tabs under the header are the one piece that works for real, and is
-// written to move to libchiyuki (tabbar.go).
+// The tabs under the header are the one piece that works for real: they
+// are kirigo's (App.Tabs, libchiyuki v0.5.6).
 //
 //	go run ./cmd/typlore-dummy
 package main
@@ -97,7 +97,7 @@ type tabPage struct {
 
 type dummy struct {
 	k      kirigo.App
-	tabs   TabBar
+	tabs   kirigo.TabBar
 	open   []*tabPage
 	query  string
 	guide  bool
@@ -128,6 +128,12 @@ func newDummy() *dummy {
 	d.tabs.OnNew = func() { d.newTab("Indice") }
 	d.tabs.OnClose = func(i int) { d.open = append(d.open[:i], d.open[i+1:]...) }
 	d.tabs.OnSelect = func(int) { d.refresh() }
+	d.tabs.OnMove = func(from, to int) { // the tabs dragged: the pages follow
+		t := d.open[from]
+		d.open = append(d.open[:from], d.open[from+1:]...)
+		d.open = append(d.open[:to], append([]*tabPage{t}, d.open[to:]...)...)
+	}
+	d.k.Tabs = &d.tabs // kiriGO draws them under the main view's header
 	d.newTab("Scena 1")
 	d.newTab("Anna")
 	d.tabs.Select(0)
@@ -136,7 +142,7 @@ func newDummy() *dummy {
 
 func (d *dummy) newTab(name string) {
 	d.open = append(d.open, &tabPage{name: name, folded: map[string]bool{}})
-	d.tabs.Tabs = append(d.tabs.Tabs, Tab{Title: name, Icon: "text-x-generic", Key: fmt.Sprint("tab-", len(d.open), name)})
+	d.tabs.Tabs = append(d.tabs.Tabs, kirigo.Tab{Title: name, Icon: "text-x-generic", Key: fmt.Sprint("tab-", len(d.open), name)})
 	d.tabs.Select(len(d.tabs.Tabs) - 1)
 }
 
@@ -215,6 +221,7 @@ func (d *dummy) menu() *mygo.Menu {
 		}},
 		{Label: "Aiuto", Submenu: []*mygo.MenuItem{
 			{Label: "Guida ai numeri", Accelerator: "F1", Click: click(func() { d.guide = !d.guide })},
+			{Label: settingsName + "…", Accelerator: "CmdOrCtrl+,", Click: click(d.openSettings)},
 		}},
 	})
 }
@@ -264,19 +271,59 @@ func (d *dummy) search(c *ui.Context) {
 }
 
 func (d *dummy) footer(c *ui.Context, collapsed bool) {
-	pal := d.k.Palette()
-	b := ui.Button(c.Key("guide"), "Guida ai numeri")
+	guide, settings := "Guida ai numeri", settingsName
 	if collapsed {
-		b = ui.Button(c.Key("guide"), "?")
+		guide, settings = "?", "⚙"
 	}
-	if b.Clicked() {
+	if ui.Button(c.Key("guide"), guide).Tooltip("Guida ai numeri (F1)").Clicked() {
 		d.guide = !d.guide
 		d.refresh()
 	}
-	_ = pal
+	if ui.Button(c.Key("settings"), settings).Tooltip(settingsName).Clicked() {
+		d.openSettings()
+	}
 }
 
-// mainPage is the main view: the tabs ④ under the header, then the page.
+// settingsName is the tab of the settings and the app's information.
+const settingsName = "Impostazioni e info"
+
+// openSettings shows the settings in their tab, opened where there is none.
+func (d *dummy) openSettings() {
+	for i, t := range d.open {
+		if t.name == settingsName {
+			d.tabs.Select(i)
+			return
+		}
+	}
+	d.newTab(settingsName)
+	d.tabs.Tabs[len(d.tabs.Tabs)-1].Icon = "configure"
+}
+
+// settingsContent is a made-up settings page with the app's information
+// at its end, as TypLORE's would be.
+func (d *dummy) settingsContent(c *ui.Context, pc *kirigo.PageContext) {
+	pal := pc.Palette
+	text := func(s string) { ui.Text(c, s).TextColor(pal.ViewText) }
+	kirigo.FormLayout(c, pc, func(f *kirigo.Form) {
+		f.Section("Wiki")
+		f.Row("Cartella", func() { text("~/Documenti/TypLORE"); ui.Spacer(c); ui.Button(c, "Apri") })
+		f.Row("Journal", func() { on := false; ui.Switch(c, &on) })
+		f.Row("Versioni", func() { on := true; ui.Switch(c, &on) })
+		f.Section("Importa")
+		f.Row("Grafo di Logseq", func() { ui.Button(c, "Scegli…") })
+		f.Section("Tastiera")
+		f.Row("Scorciatoie", func() { ui.Button(c, "Modifica…") })
+		f.Section("Informazioni")
+		f.Row("TypLORE", func() { text("0.2.0 · una wiki come la vecchia Logseq, scritta in Typst") })
+		f.Row("Typst", func() { text("0.15.1") })
+		f.Row("Fatta con", func() { text("libchiyuki (kiriGO), MyGO, go-git") })
+		f.Row("Licenza", func() { text("MIT") })
+		f.Row("Sorgenti", func() { ui.Button(c, "Apri su GitHub") })
+	})
+}
+
+// mainPage is the main view: the page of the active tab (kiriGO draws the
+// tabs ④ under its header).
 func (d *dummy) mainPage() *kirigo.Page {
 	t := d.cur()
 	p := pages[t.name]
@@ -288,9 +335,6 @@ func (d *dummy) mainPage() *kirigo.Page {
 		Title: t.name,
 		Key:   "main",
 		Bare:  true,
-		// the header's color under the header too: header and tabs are one
-		// bar; the page below paints the view's color
-		Background: d.k.Palette().Header,
 		Leading: []kirigo.Action{
 			{Text: "Indietro (Alt+←) ①", Icon: "go-previous", Do: d.back},
 			{Text: "Avanti (Alt+→) ①", Icon: "go-next", Do: d.forward},
@@ -307,10 +351,6 @@ func (d *dummy) mainPage() *kirigo.Page {
 		},
 		Content: func(c *ui.Context, pc *kirigo.PageContext) {
 			pal := pc.Palette
-			ui.Row(c).Children(func() {
-				ui.Column(c).Grow(1).Children(func() { d.tabs.View(c, pal) })
-			})
-			ui.Row(c.Key("tabs-badge")).Absolute().Top(8).Right(12).Children(func() { d.badge(c, pal, 4) })
 			ui.Row(c.Key("body")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Background(pal.View).Children(func() {
 				ui.Scroll(c.Key("page-scroll")).Grow(1).Padding(24, 32).Gap(14).Children(func() {
 					d.results(c, pc)
@@ -320,11 +360,17 @@ func (d *dummy) mainPage() *kirigo.Page {
 						ui.Text(c, "← → prima del titolo").FontSize(12).TextColor(pal.MutedText)
 						d.badge(c, pal, 3)
 						ui.Text(c, "la stella a destra").FontSize(12).TextColor(pal.MutedText)
+						d.badge(c, pal, 4)
+						ui.Text(c, "le schede, sotto l'intestazione").FontSize(12).TextColor(pal.MutedText)
 					})
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 						ui.Text(c, t.name).FontSize(24).Bold().TextColor(pal.ViewText)
 						d.badge(c, pal, 8)
 					})
+					if t.name == settingsName {
+						d.settingsContent(c, pc)
+						return
+					}
 					if p == nil {
 						ui.Text(c, "Pagina nuova, ancora vuota.").TextColor(pal.MutedText)
 						return

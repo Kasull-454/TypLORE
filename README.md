@@ -209,9 +209,10 @@ go run ./cmd/typlore-dummy
 | 9 | Pannello laterale (Maiusc+clic) | a destra della pagina |
 | 10 | Modelli | barra di formattazione |
 
-Le **schede** funzionano davvero: Ctrl+clic su un collegamento ne apre una, Ctrl+T, Ctrl+W, Ctrl+Tab;
-ognuna ha il suo indietro e avanti. Sono scritte in [`cmd/typlore-dummy/tabbar.go`](cmd/typlore-dummy/tabbar.go)
-come un componente a sé (`TabBar`), da portare in kiriGO (libchiyuki) così com'è.
+Le **schede** funzionano davvero: Ctrl+clic su un collegamento ne apre una, Ctrl+T, Ctrl+W, Ctrl+Tab,
+e si riordinano trascinandole; ognuna ha il suo indietro e avanti. Sono quelle di kiriGO
+(`kirigo.App.Tabs`, libchiyuki v0.5.6): una barra sola con l'intestazione, nel suo colore. In fondo
+alla barra laterale, sotto «Guida ai numeri», c'è **Impostazioni e info**, che si apre in una scheda.
 
 ## Struttura
 

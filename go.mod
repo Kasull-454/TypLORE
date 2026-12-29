@@ -3,7 +3,7 @@ module github.com/Kasull-454/typlore
 go 1.27.3
 
 require (
-	github.com/Kasull-454/libchiyuki v0.5.5
+	github.com/Kasull-454/libchiyuki v0.5.6
 	github.com/egoist/mygo v0.7.3
 	github.com/go-git/go-git/v5 v5.19.5
 	golang.org/x/text v0.44.0
