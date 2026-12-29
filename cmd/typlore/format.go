@@ -19,6 +19,7 @@ type tool struct {
 	wrap        [2]string
 	prefix      string
 	insert      string
+	pick        bool // asks for an image first (pickImage)
 }
 
 var tools = [][]tool{
@@ -37,6 +38,8 @@ var tools = [][]tool{
 	},
 	{
 		{label: "Collegamento a una pagina", icon: "insert-link", short: "[[ ]]", wrap: [2]string{"[[", "]]"}},
+		{label: "Collegamento a una sezione", short: "[[>]]", wrap: [2]string{"[[> ", "]]"}},
+		{label: "Collegamento web", icon: "globe", short: "www", insert: `#link("‸")[testo]`},
 		{label: "Tag", icon: "tag", short: "#", wrap: [2]string{`#tag("`, `")`}},
 		{label: "Includi una pagina", short: "⊂", wrap: [2]string{`#embed("`, `")`}},
 		{label: "Proprietà", short: "prop", insert: `#prop(‸chiave: "valore")`},
@@ -44,6 +47,7 @@ var tools = [][]tool{
 	{
 		{label: "Formula", short: "∑", wrap: [2]string{"$", "$"}},
 		{label: "Tabella", icon: "insert-table", short: "▦", insert: "#table(\n  columns: 3,\n  [‸A], [B], [C],\n  [1], [2], [3],\n)"},
+		{label: "Immagine", icon: "insert-image", short: "img", pick: true},
 	},
 }
 
@@ -130,7 +134,11 @@ func (a *app) formatBar(c *ui.Context, pc *kirigo.PageContext) {
 						}
 					})
 					if b.Clicked() {
-						a.useTool(t)
+						if t.pick {
+							a.pickImage()
+						} else {
+							a.useTool(t)
+						}
 					}
 				}
 			}

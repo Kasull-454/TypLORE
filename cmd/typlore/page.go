@@ -43,6 +43,9 @@ func (a *app) sync() {
 		kp.Actions = []kirigo.Action{{
 			Text: "Modifica", Icon: "document-edit", Checked: on && a.editing,
 			Do: func() { a.focus(p); a.toggleEditing() },
+		}, {
+			Text: "Altro", Icon: "overflow-menu",
+			Menu: func(m *ui.Menu) { a.pageMenu(m, p) },
 		}}
 	}
 	a.invalidate()
@@ -112,6 +115,7 @@ func (a *app) pageContent(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page) {
 		src = s
 	}
 
+	a.banners(c, pc)
 	if here && a.toolbar {
 		a.formatBar(c, pc)
 	}
@@ -224,7 +228,10 @@ func (a *app) picture(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page, src s
 		if max := pc.Width - 32; w > max && max > 0 {
 			w, h = max, h*max/w
 		}
-		ui.Image(c, svg).Width(w).Height(h)
+		a.mu.Lock()
+		links, pics, vw := s.links, s.pics, s.vw
+		a.mu.Unlock()
+		a.pageImage(c, pc, p, svg, links, pics, vw, w, h)
 	case busy:
 		ui.Text(c, "Impagino…").TextColor(pal.MutedText)
 	case !a.editing:
@@ -236,15 +243,25 @@ func (a *app) picture(c *ui.Context, pc *kirigo.PageContext, p *wiki.Page, src s
 func (a *app) compile(path, src string, inputs map[string]string) {
 	b, err := a.r.Render(context.Background(), src, inputs)
 	var svg *ui.SVG
+	var links []render.Link
+	var pics []pic
+	var vw float64
 	if err == nil {
 		svg, err = ui.ParseSVG(unclip(b))
+		var raw []render.Picture
+		links, raw, vw, _ = render.Scan(b)
+		for _, r := range raw {
+			if src, derr := ui.DecodeImage(r.Data); derr == nil {
+				pics = append(pics, pic{src, r.X, r.Y, r.W, r.H})
+			}
+		}
 	}
 	a.mu.Lock()
 	s := a.shown[path]
 	s.busy = false
 	s.src = src
 	if err == nil {
-		s.svg, s.err = svg, nil
+		s.svg, s.links, s.pics, s.vw, s.err = svg, links, pics, vw, nil
 	} else {
 		s.err = err // the last good picture stays
 	}
@@ -266,6 +283,7 @@ func (a *app) allPages() *kirigo.Page {
 		Title: "Tutte le pagine",
 		Content: func(c *ui.Context, pc *kirigo.PageContext) {
 			pal := pc.Palette
+			a.banners(c, pc)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.TextInput(c, &a.goTo).Grow(1)
 				if ui.Button(c, "Apri o crea").Clicked() && strings.TrimSpace(a.goTo) != "" {
@@ -284,7 +302,7 @@ func (a *app) allPages() *kirigo.Page {
 							ui.Text(c, fmt.Sprintf("%d rif.", n)).TextColor(pal.MutedText)
 						}
 					})
-				}).Cursor(ui.CursorPointer)
+				}).Cursor(ui.CursorPointer).PopoverMenu(func(m *ui.Menu) { a.pageMenu(m, p) })
 				if card.Clicked() {
 					a.open(p, false)
 				}

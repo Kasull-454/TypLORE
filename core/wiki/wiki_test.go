@@ -84,3 +84,60 @@ func TestWiki(t *testing.T) {
 		t.Errorf("pages after reopening = %v", ps)
 	}
 }
+
+func TestDeleteAndAssets(t *testing.T) {
+	root := t.TempDir()
+	w, err := Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _ := w.Ensure("Bozza")
+	var trashed string
+	if err := w.Delete(p, func(path string) error { trashed = path; return os.Remove(path) }); err != nil {
+		t.Fatal(err)
+	}
+	if trashed != p.Path || w.Page("Bozza") != nil {
+		t.Errorf("trashed %q, page still there: %v", trashed, w.Page("Bozza") != nil)
+	}
+	q, _ := w.Ensure("Altra")
+	if err := w.Delete(q, nil); err != nil { // no system trash: the wiki's
+		t.Fatal(err)
+	}
+	if m, _ := filepath.Glob(filepath.Join(root, TrashDir, "Altra.*.typ")); len(m) != 1 {
+		t.Errorf("not in the wiki's trash: %v", m)
+	}
+
+	src := filepath.Join(t.TempDir(), "la foto.png")
+	os.WriteFile(src, []byte("uno"), 0o644)
+	a, err := w.AddAsset(src)
+	if err != nil || a != "/assets/la_foto.png" {
+		t.Fatalf("AddAsset = %q, %v", a, err)
+	}
+	if again, _ := w.AddAsset(src); again != a {
+		t.Errorf("the same file again = %q", again)
+	}
+	os.WriteFile(src, []byte("due"), 0o644)
+	if other, _ := w.AddAsset(src); other != "/assets/la_foto-2.png" {
+		t.Errorf("another file of that name = %q", other)
+	}
+	links, _, _ := Parse(`[[Anna > Infanzia]] [[> Qui]] [[Luca|lui]]`)
+	if !reflect.DeepEqual(links, []string{"Anna", "Luca"}) {
+		t.Errorf("links = %q", links)
+	}
+}
+
+func TestPreambleUpgrade(t *testing.T) {
+	root := t.TempDir()
+	pre := filepath.Join(root, PreambleName)
+	if oldPreambles[sha(Preamble)] {
+		t.Fatal("this version's preamble is among the old ones")
+	}
+	// a preamble the user wrote stays
+	os.WriteFile(pre, []byte("// mio"), 0o644)
+	if _, err := Open(root); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(pre); string(b) != "// mio" {
+		t.Errorf("the user's preamble was replaced")
+	}
+}

@@ -28,13 +28,14 @@ func Strip(src string) string {
 }
 
 // Parse is what a page's text says about other pages: its [[links]]
-// ("[[Pagina|testo]]" links Pagina), its #tag("...")s, and the named
+// ("[[Pagina|testo]]" and "[[Pagina > Sezione]]" link Pagina), its #tag("...")s, and the named
 // arguments of its #prop(...)s.
 func Parse(src string) (links, tags []string, props map[string]string) {
 	src = Strip(src)
 	seen := map[string]bool{}
 	for _, m := range linkRe.FindAllStringSubmatch(src, -1) {
 		name, _, _ := strings.Cut(m[1], "|")
+		name, _, _ = strings.Cut(name, ">") // [[Pagina > Sezione]] links Pagina; [[> Sezione]] this page
 		if name = strings.TrimSpace(name); name != "" && !seen[key(name)] {
 			seen[key(name)] = true
 			links = append(links, name)

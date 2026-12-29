@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -23,6 +26,18 @@ func TestTypstSVG(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(root, "pages", "Città.typ"), []byte(wiki.ImportLine+"\nUna pagina inclusa.\n"), 0o644)
+	// an image of the wiki's assets: a dusk gradient
+	img := image.NewRGBA(image.Rect(0, 0, 320, 80))
+	for x := 0; x < 320; x++ {
+		for y := 0; y < 80; y++ {
+			img.Set(x, y, color.RGBA{uint8(240 - x/3), uint8(90 + y/4), uint8(150 - x/8), 255})
+		}
+	}
+	os.MkdirAll(filepath.Join(root, "assets"), 0o755)
+	if f, err := os.Create(filepath.Join(root, "assets", "tramonto.png")); err == nil {
+		png.Encode(f, img)
+		f.Close()
+	}
 	r := render.New(root)
 	r.Cache = filepath.Join(root, ".cache")
 	if !r.Available() {
@@ -36,6 +51,10 @@ func TestTypstSVG(t *testing.T) {
   - *grassetto*, _corsivo_ e $sum_(i=1)^n x_i^2$
 - #table(columns: 3, table.cell(colspan: 2)[Unita], [C], [1], [2], [3])
 - #embed("Città")
+- vai a [[> Scena 2]] o a [[Anna > Infanzia]], e su https://typst.app
+
+= Scena 2
+#image("/assets/tramonto.png", width: 60%)
 `
 	b, err := r.Render(context.Background(), src, map[string]string{"title": "27 dic 2026"})
 	b = unclip(b)
@@ -95,6 +114,34 @@ func TestTypstSVG(t *testing.T) {
 		f.Close()
 	}
 	snap("app", 1000)
+	a.mu.Lock()
+	var hrefs []string
+	for _, l := range a.shown[p.Path].links {
+		hrefs = append(hrefs, l.Href)
+	}
+	a.mu.Unlock()
+	for _, h := range []string{"typlore:Anna", "typlore:#Scena 2", "typlore:Anna#Infanzia", "https://typst.app", render.Anchor + "Scena 2"} {
+		if !slices.Contains(hrefs, h) {
+			t.Errorf("no link %q among %q", h, hrefs)
+		}
+	}
+	a.follow(p, "typlore:#Scena 2")
+	if a.scrollTo != "Scena 2" {
+		t.Errorf("scrollTo = %q", a.scrollTo)
+	}
+	snap("section", 1000)
+	if a.scrollTo != "" {
+		t.Errorf("the section was not shown: scrollTo = %q", a.scrollTo)
+	}
+	a.deleting = p
+	snap("delete", 1000)
+	a.trash = nil // no app loop here: the wiki's own trash
+	a.deletePage(p)
+	if w.Page("Scena") != nil {
+		t.Error("Scena still in the wiki")
+	}
+	p = w.Page("Anna")
+	a.open(p, true)
 	a.useTool(tools[0][0]) // bold, with the editor opening
 	snap("edit", 1000)
 	a.leaveEditing()

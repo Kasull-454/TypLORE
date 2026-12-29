@@ -13,8 +13,8 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
 > Se la usi, fallo a tuo rischio.
 
 > [!NOTE]
-> **WORK IN PROGRESS.** C'è la base: journal, pagine, collegamenti, tag, proprietà, riferimenti,
-> recenti, vista grafo e barra di formattazione. L'outliner a blocchi (comprimere, spostare,
+> **WORK IN PROGRESS.** C'è la base: journal, pagine, collegamenti (anche alle sezioni), immagini,
+> tag, proprietà, riferimenti, recenti, vista grafo, barra di formattazione ed eliminazione. L'outliner a blocchi (comprimere, spostare,
 > scrivere dentro il blocco) viene dopo.
 
 <p align="center"><img src="docs/pagina.png" width="720" alt="Una pagina di TypLORE con la barra di formattazione"></p>
@@ -25,13 +25,20 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
 - **Pagine impaginate da Typst**, nei colori di Plasma: titoli, elenchi, formule, tabelle, tutto
   quello che Typst sa fare. Sotto, i **collegamenti** della pagina e i **riferimenti**: le pagine
   che portano qui.
+- **Collegamenti cliccabili** nella pagina: a un'altra pagina, a una sua sezione, a una sezione di
+  questa (la pagina scorre fin lì) o a un indirizzo web, che si apre nel browser.
+- **Immagini**: il pulsante della barra di formattazione chiede un file, lo copia in `assets/`
+  nella wiki e scrive `#image(…)` dov'è il cursore.
+- **Elimina la pagina** (menu ⋯ dell'intestazione, o tasto destro in Tutte le pagine), dopo una
+  domanda che dice quante pagine portano lì: il file va nel cestino, da dove si recupera.
 - **Modifica** (Ctrl+E): il testo Typst con l'anteprima che si aggiorna mentre scrivi. Un errore di
   Typst dice la riga del file e lascia l'ultima versione riuscita.
 - **Barra di formattazione** (il pulsante prima del titolo, o Ctrl+Maiusc+F): ogni pulsante scrive il
   Typst giusto attorno alla selezione o all'inizio delle righe, così non serve ricordarlo:
   - grassetto, corsivo, sottolineato, barrato, codice;
   - titoli ed elenchi (premuti di nuovo, si tolgono);
-  - `[[collegamento]]`, `#tag`, `#embed`, `#prop`, formule e tabelle.
+  - `[[collegamento]]`, collegamento a una sezione, collegamento web, `#tag`, `#embed`, `#prop`,
+    formule, tabelle e immagini.
 - **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo e le pagine **Recenti**
   (tasto destro per toglierne una). Il logo la riduce alle icone; in fondo ci sono le **Impostazioni**:
   cartella della wiki, programma typst, cache delle immagini e il preambolo `typlore.typ`.
@@ -55,11 +62,17 @@ Solo Typst. Ogni pagina nuova comincia con l'import del preambolo, che dà le fu
 - [[Anna]] incontra [[Luca|il fratello]] #tag("idea")
   - un blocco dentro un altro: è un elenco Typst
 - #embed("Mondo/Città")
+- torna a [[> Scena 1]], o leggi [[Anna > Infanzia]]
+
+#image("/assets/locandina.png", width: 60%)
 ```
 
 | Scrivi | Cosa fa |
 |---|---|
 | `[[Pagina]]`, `[[Pagina\|testo]]` | collegamento (la pagina nasce quando la apri) |
+| `[[Pagina > Sezione]]`, `[[> Sezione]]` | collegamento a un titolo di quella pagina, o di questa: il testo del titolo o la sua etichetta (`= Titolo <qui>`). Non `#Sezione`: in Typst `#` apre il codice |
+| `#link(<etichetta>)[testo]`, `#link("https://…")[testo]` | i collegamenti di Typst, seguiti anche loro |
+| `#image("/assets/foto.png", width: 60%)` | un'immagine della wiki (PNG, JPEG, GIF, SVG, WebP) |
 | `#tag("nome")` | tag: non `#nome`, perché in Typst `#` apre il codice |
 | `#prop(chiave: valore, …)` | proprietà, mostrate in cima alla pagina |
 | `#embed("Pagina")` | include un'altra pagina |
@@ -74,10 +87,13 @@ compila anche in Typesetter così com'è; per avere l'aspetto di TypLORE si aggi
 ├── typlore.typ           # il preambolo comune: scritto la prima volta, poi è tuo
 ├── journals/2026_12_28.typ
 ├── pages/Anna.typ        # "Mondo/Città" → pages/Mondo___Città.typ, come in Logseq
-└── .typlore/recenti      # le pagine recenti
+├── assets/               # le immagini aggiunte alle pagine
+└── .typlore/             # le pagine recenti; cestino/ se quello del sistema non c'è
 ```
 
 Sono file normali: si possono tenere in git, sincronizzare, aprire con un altro editor.
+Una nuova versione di TypLORE aggiorna `typlore.typ` da sola solo se non l'hai mai modificato; se
+l'hai cambiato resta il tuo, e «Ripristina l'originale» nelle impostazioni porta quello nuovo.
 
 ## Installazione
 

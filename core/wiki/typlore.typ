@@ -35,10 +35,35 @@
 
 // [[Pagina]] e [[Pagina|testo]]: un collegamento a un'altra pagina. Si
 // scrive come in Logseq; per Typst sono solo parentesi quadre nel testo.
-#let wikilink(target, label: none) = link(
-  "typlore:" + target,
-  text(fill: linkcolor)[#if label == none [#target] else [#label]],
-)
+// [[Pagina > Sezione]] porta a un titolo di quella pagina, [[> Sezione]] a uno
+// di questa: Sezione è il testo del titolo, o la sua etichetta (= Titolo <qui>).
+// Non "#Sezione": in Typst # apre il codice anche qui.
+#let wikilink(target, label: none) = {
+  let (page, section) = if target.contains(">") {
+    let i = target.position(">")
+    (target.slice(0, i).trim(), target.slice(i + 1).trim())
+  } else { (target, none) }
+  let shown = if label != none { label }
+    else if section == none { target }
+    else if page == "" { section }
+    else { page + " › " + section }
+  let dest = if section == none { page } else { page + "#" + section }
+  link("typlore:" + dest, text(fill: linkcolor)[#shown])
+}
+
+// il testo semplice di un contenuto, come il titolo di una sezione
+#let _plain(c) = {
+  if type(c) == str { c }
+  else if c.has("text") { c.text }
+  else if c.has("children") { c.children.map(_plain).join() }
+  else if c.has("body") { _plain(c.body) }
+  else if c == [ ] { " " }
+  else { "" }
+}
+
+// #ancora("nome"): un punto della pagina a cui porta [[> nome]]. Ogni titolo
+// ne ha uno, con il suo testo e la sua etichetta.
+#let ancora(name) = place(top + left, link("typlore-anchor:" + name, box(width: 1pt, height: 1pt)))
 
 // #tag("idea"): un tag. Non può essere #idea, perché # apre il codice.
 #let tag(name) = box(
@@ -79,7 +104,17 @@
   set line(stroke: fg.transparentize(55%))
   set list(indent: 0.4em, body-indent: 0.6em, marker: ([•], [◦], [‣]))
   show heading: set text(fill: fg)
+  show heading: it => {
+    ancora(_plain(it.body).trim())
+    let l = it.at("label", default: none)
+    if l != none { ancora(str(l)) }
+    it
+  }
   show link: set text(fill: linkcolor)
+  // #link(<etichetta>)[…]: anche lui un collegamento che TypLORE segue
+  show link: it => if type(it.dest) == label {
+    link("typlore:#" + str(it.dest), it.body)
+  } else { it }
 
   show regex("\[\[[^\[\]]+\]\]"): it => {
     let inner = it.text.slice(2, -2)

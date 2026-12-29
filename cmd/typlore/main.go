@@ -37,12 +37,21 @@ var graphSVG []byte
 
 var graphIcon = ui.MustParseSVG(graphSVG)
 
+// pic is an image of a page, decoded, and its box in the SVG's viewBox.
+type pic struct {
+	src        ui.ImageSource
+	x, y, w, h float64
+}
+
 // shown is a page's picture: the SVG typst made of src, or its error.
 type shown struct {
-	src  string
-	svg  *ui.SVG
-	err  error
-	busy bool
+	src   string
+	svg   *ui.SVG
+	links []render.Link // where the SVG's links are, in its viewBox
+	pics  []pic         // its images, which MyGO's SVG does not draw
+	vw    float64       // the viewBox's width
+	err   error
+	busy  bool
 }
 
 type app struct {
@@ -60,6 +69,11 @@ type app struct {
 	setSel   bool   // sel goes to the editor in the next frame
 
 	toolbar bool // the formatting bar is shown
+
+	scrollTo string                  // the section of a.pg to show, once its picture has it
+	deleting *wiki.Page              // the page whose deletion waits for a yes
+	trash    func(path string) error // the system's trash: mygo.Shell.TrashItem
+	notice   string                  // a message over the page, as an error deleting
 
 	mu    sync.Mutex
 	shown map[string]*shown // by page path
@@ -102,7 +116,7 @@ func main() {
 }
 
 func newApp(w *wiki.Wiki) *app {
-	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}}
+	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}, trash: mygo.Shell.TrashItem}
 	a.recent.load(w.Root)
 	a.k.Title = "TypLORE"
 	a.k.AppID = "typlore"

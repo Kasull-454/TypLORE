@@ -5,7 +5,9 @@
 package wiki
 
 import (
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -25,6 +27,19 @@ var Preamble []byte
 
 // PreambleName is the preamble's file, at the wiki's root.
 const PreambleName = "typlore.typ"
+
+// oldPreambles are the sha256 of the preambles earlier versions of TypLORE
+// wrote: a wiki's copy that is still one of them was never changed by its
+// user, and Open puts this version's in its place. A new version of
+// typlore.typ adds the sha256 of the one it replaces here.
+var oldPreambles = map[string]bool{
+	"f7db9975938f783d1aa780eaea5cbc6e466317149205d5ab8600d88a0f494fd7": true, // 0.1.0
+}
+
+func sha(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
 
 // ImportLine starts every new page, so that the preamble's functions work
 // in the page alone (Typesetter, #embed) too.
@@ -64,7 +79,11 @@ func Open(root string) (*Wiki, error) {
 		}
 	}
 	pre := filepath.Join(root, PreambleName)
-	if _, err := os.Stat(pre); errors.Is(err, fs.ErrNotExist) {
+	old, err := os.ReadFile(pre)
+	switch {
+	case errors.Is(err, fs.ErrNotExist), err == nil && oldPreambles[sha(old)]:
+		// none yet, or one TypLORE wrote and the user never changed:
+		// this version's, which the pages of this version need
 		if err := os.WriteFile(pre, Preamble, 0o644); err != nil {
 			return nil, err
 		}
@@ -267,3 +286,64 @@ func FileOfName(name string) string { return fileEscapes.Replace(strings.TrimSpa
 
 // NameOfFile is the page name of a file name without .typ.
 func NameOfFile(base string) string { return fileUnescapes.Replace(base) }
+
+// TrashDir is where Delete puts a page where the system's trash cannot
+// take it, inside the wiki.
+const TrashDir = ".typlore/cestino"
+
+// Delete takes page p out of the wiki: trash moves its file to the
+// system's trash (nil, or where it fails: to TrashDir, with the time in
+// its name), so that it can come back.
+func (w *Wiki) Delete(p *Page, trash func(path string) error) error {
+	moved := trash != nil && trash(p.Path) == nil
+	if !moved {
+		dir := filepath.Join(w.Root, TrashDir)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		base := strings.TrimSuffix(filepath.Base(p.Path), ".typ")
+		to := filepath.Join(dir, base+"."+time.Now().Format("2006-01-02_15-04-05")+".typ")
+		if err := os.Rename(p.Path, to); err != nil {
+			return err
+		}
+	}
+	w.mu.Lock()
+	delete(w.pages, key(p.Name))
+	w.mu.Unlock()
+	return nil
+}
+
+// AssetsDir is the wiki's folder of images and other files the pages show.
+const AssetsDir = "assets"
+
+// AddAsset copies the file at src into the wiki's assets, under its own
+// name or, where that is taken by another file, with a number, and
+// returns its path as a page writes it: "/assets/foto.png".
+func (w *Wiki) AddAsset(src string) (string, error) {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(w.Root, AssetsDir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	name := strings.ReplaceAll(filepath.Base(src), " ", "_")
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	for i := 1; ; i++ {
+		to := filepath.Join(dir, name)
+		old, err := os.ReadFile(to)
+		if errors.Is(err, fs.ErrNotExist) {
+			if err := os.WriteFile(to, data, 0o644); err != nil {
+				return "", err
+			}
+			break
+		}
+		if err == nil && string(old) == string(data) {
+			break // the same file, added again
+		}
+		name = fmt.Sprintf("%s-%d%s", stem, i+1, ext)
+	}
+	return "/" + AssetsDir + "/" + name, nil
+}
