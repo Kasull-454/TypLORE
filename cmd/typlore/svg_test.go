@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -155,6 +156,51 @@ func TestTypstSVG(t *testing.T) {
 	a.drawer()
 	a.show("settings", a.settingsPage())
 	snap("settings", 1000)
+	// versions: a page saved twice, its history, a version put back
+	a.keysOpen = false
+	a.opts.git = true
+	a.startHistory()
+	a.hist.Flush()
+	if _, err := a.hist.CommitAll("Inizio"); err != nil {
+		t.Fatal(err)
+	}
+	luca := w.Page("Luca")
+	a.open(luca, true)
+	for _, text := range []string{"\n= Luca\n- vive a [[Città]]\n- ha una sorella, [[Anna]]\n", "\n= Luca\n- vive a Roma\n"} {
+		a.toggleEditing()
+		a.draft, a.dirty = wiki.ImportLine+text, true
+		a.save()
+		a.leaveEditing()
+		a.hist.Flush()
+	}
+	a.openHistory(luca)
+	snap("history", 1000)
+	var hs *historyState
+	if vs, _ := a.hist.Log(luca.Path); len(vs) != 3 {
+		t.Fatalf("versions of Luca: %+v", vs)
+	} else {
+		hs = &historyState{page: luca, versions: vs}
+		a.chooseVersion(hs, 1)
+		a.restoreVersion(hs, vs[1])
+	}
+	if src, _ := luca.Source(); !strings.Contains(src, "sorella") {
+		t.Errorf("not restored: %q", src)
+	}
+
+	// an import from a Logseq graph
+	graph := t.TempDir()
+	os.MkdirAll(filepath.Join(graph, "pages"), 0o755)
+	os.WriteFile(filepath.Join(graph, "pages", "Mondo.md"), []byte("- ## Luoghi\n\t- **Roma**, dove vive [[Luca]] #luogo\n"), 0o644)
+	a.imp.src = graph
+	a.runImport()
+	for i := 0; i < 100 && a.imp.running; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if a.imp.report == nil || a.imp.report.Pages != 1 || w.Page("Mondo") == nil {
+		t.Errorf("import: %+v, %v", a.imp.report, a.imp.err)
+	}
+	a.show("settings", a.settingsPage())
+	snap("import", 1000)
 	a.keysOpen = true
 	a.startCapture("toolbar")
 	snap("keys", 1000)

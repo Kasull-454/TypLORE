@@ -14,12 +14,14 @@ import (
 //
 //	[General]
 //	Journal=false
+//	Git=true
 //
 //	[Scorciatoie]
 //	journal=CmdOrCtrl+Shift+J
 type prefs struct {
 	file    string
 	journal bool
+	git     bool              // the pages' versions in git
 	keys    map[string]string // by command id: the user's accelerator, "" for none
 }
 
@@ -59,7 +61,7 @@ func prefsFile() string {
 }
 
 func loadPrefs(file string) prefs {
-	p := prefs{file: file, journal: true, keys: map[string]string{}}
+	p := prefs{file: file, journal: true, git: true, keys: map[string]string{}}
 	f, err := os.Open(file)
 	if err != nil {
 		return p
@@ -86,6 +88,9 @@ func loadPrefs(file string) prefs {
 			if k == "Journal" {
 				p.journal = v != "false"
 			}
+			if k == "Git" {
+				p.git = v != "false"
+			}
 		case "Scorciatoie":
 			if defaultKey(k) != "" {
 				p.keys[k] = v
@@ -102,6 +107,11 @@ func (p *prefs) save() error {
 		b.WriteString("Journal=true\n")
 	} else {
 		b.WriteString("Journal=false\n")
+	}
+	if p.git {
+		b.WriteString("Git=true\n")
+	} else {
+		b.WriteString("Git=false\n")
 	}
 	ids := make([]string, 0, len(p.keys))
 	for id := range p.keys {

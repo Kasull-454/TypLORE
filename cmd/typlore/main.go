@@ -18,6 +18,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/kirigo"
+	"github.com/Kasull-454/typlore/core/history"
 	"github.com/Kasull-454/typlore/core/render"
 	"github.com/Kasull-454/typlore/core/wiki"
 )
@@ -73,6 +74,8 @@ type app struct {
 	scrollTo string                  // the section of a.pg to show, once its picture has it
 	deleting *wiki.Page              // the page whose deletion waits for a yes
 	trash    func(path string) error // the system's trash: mygo.Shell.TrashItem
+	hist     *history.Repo           // the pages' versions; nil where off
+	imp      importState             // an import from Logseq
 	notice   string                  // a message over the page, as an error deleting
 
 	mu    sync.Mutex
@@ -105,6 +108,11 @@ func main() {
 	}
 	mygo.App.SetName("typlore") // the window's class: typlore.desktop's StartupWMClass
 	a := newApp(w)
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+		if a.hist != nil {
+			a.hist.Flush() // the saves of the last seconds
+		}
+	})
 	a.home()
 	mygo.App.WhenReady(func() {
 		a.k.Menu = a.menu()
@@ -122,6 +130,7 @@ func newApp(w *wiki.Wiki) *app {
 	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}, trash: mygo.Shell.TrashItem}
 	a.recent.load(w.Root)
 	a.opts = loadPrefs(prefsFile())
+	a.startHistory()
 	a.k.Title = "TypLORE"
 	a.k.AppID = "typlore"
 	// the app's menu (≡) at the top left of the pages, beside the sidebar,

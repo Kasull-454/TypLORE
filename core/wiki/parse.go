@@ -7,8 +7,10 @@ import (
 
 var (
 	linkRe = regexp.MustCompile(`\[\[([^\[\]]+)\]\]`)
-	tagRe  = regexp.MustCompile(`#tag\(\s*"((?:[^"\\]|\\.)+)"\s*\)`)
-	propRe = regexp.MustCompile(`#prop\(`)
+	// #wikilink("Pagina"): a link whose name has characters Typst reads
+	wikilinkRe = regexp.MustCompile(`#wikilink\(\s*"((?:[^"\\]|\\.)+)"`)
+	tagRe      = regexp.MustCompile(`#tag\(\s*"((?:[^"\\]|\\.)+)"\s*\)`)
+	propRe     = regexp.MustCompile(`#prop\(`)
 	// what Typst does not show as text: block comments, raw blocks, raw
 	// spans, line comments (a "//" at the line's start or after a space,
 	// so that https://... stays).
@@ -36,6 +38,13 @@ func Parse(src string) (links, tags []string, props map[string]string) {
 	for _, m := range linkRe.FindAllStringSubmatch(src, -1) {
 		name, _, _ := strings.Cut(m[1], "|")
 		name, _, _ = strings.Cut(name, ">") // [[Pagina > Sezione]] links Pagina; [[> Sezione]] this page
+		if name = strings.TrimSpace(name); name != "" && !seen[key(name)] {
+			seen[key(name)] = true
+			links = append(links, name)
+		}
+	}
+	for _, m := range wikilinkRe.FindAllStringSubmatch(src, -1) {
+		name, _, _ := strings.Cut(unquote(`"`+m[1]+`"`), ">")
 		if name = strings.TrimSpace(name); name != "" && !seen[key(name)] {
 			seen[key(name)] = true
 			links = append(links, name)

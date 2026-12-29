@@ -58,6 +58,21 @@ func (a *app) settingsPage() *kirigo.Page {
 					}
 					ui.Text(c, note).TextColor(pal.MutedText).Shrink(1)
 				})
+				f.Row("Versioni", func() {
+					if ui.Switch(c, &a.opts.git).Changed() {
+						a.savePrefs()
+						if a.hist != nil {
+							a.hist.Flush()
+						}
+						a.startHistory()
+					}
+					note := "Ogni salvataggio è una versione, in git (cartella .git della wiki): menu ⋯ → Cronologia"
+					if !a.opts.git {
+						note = "Spente: le versioni già fatte restano nella cartella .git"
+					}
+					ui.Text(c, note).TextColor(pal.MutedText).Shrink(1)
+				})
+				a.importRows(c, pc, f)
 				f.Section("Tastiera")
 				f.Row("Scorciatoie", func() {
 					changed := len(a.opts.keys)
@@ -100,6 +115,7 @@ func (a *app) settingsPage() *kirigo.Page {
 					}
 				})
 			})
+			a.importResult(c, pc)
 			if s.msg != "" {
 				kirigo.InlineMessage(c, pc, kirigo.Information, s.msg)
 			}

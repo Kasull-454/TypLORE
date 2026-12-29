@@ -126,7 +126,14 @@ func (r *Renderer) Render(ctx context.Context, src string, inputs map[string]str
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	tmp := out + ".part.svg"
+	// a file of its own: two pages of the same text (a version and the
+	// page now) are laid out at once
+	part, err := os.CreateTemp(filepath.Dir(out), sum[:8]+"-*.part.svg")
+	if err != nil {
+		return nil, err
+	}
+	tmp := part.Name()
+	part.Close()
 	// the page goes in by stdin, so it is compiled as written in the
 	// editor, before it is saved
 	cmd := exec.CommandContext(ctx, r.Typst, append(args, "-", tmp)...)
@@ -146,6 +153,10 @@ func (r *Renderer) Render(ctx context.Context, src string, inputs map[string]str
 		return nil, &Error{Message: shiftLines(msg, strings.Count(Wrap, "\n"))}
 	}
 	if err := os.Rename(tmp, out); err != nil {
+		os.Remove(tmp)
+		if b, rerr := os.ReadFile(out); rerr == nil {
+			return b, nil // the other one made it
+		}
 		return nil, err
 	}
 	return os.ReadFile(out)

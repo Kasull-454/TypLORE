@@ -14,7 +14,8 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
 
 > [!NOTE]
 > **WORK IN PROGRESS.** C'è la base: journal, pagine, collegamenti (anche alle sezioni), immagini,
-> tag, proprietà, riferimenti, recenti, vista grafo, barra di formattazione ed eliminazione. L'outliner a blocchi (comprimere, spostare,
+> tag, proprietà, riferimenti, recenti, vista grafo, barra di formattazione, eliminazione,
+> importazione da Logseq e versioni con git. L'outliner a blocchi (comprimere, spostare,
 > scrivere dentro il blocco) viene dopo.
 
 <p align="center"><img src="docs/pagina.png" width="720" alt="Una pagina di TypLORE con la barra di formattazione"></p>
@@ -32,6 +33,14 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
   nella wiki e scrive `#image(…)` dov'è il cursore.
 - **Elimina la pagina** (menu ⋯ dell'intestazione, o tasto destro in Tutte le pagine), dopo una
   domanda che dice quante pagine portano lì: il file va nel cestino, da dove si recupera.
+- **Versioni con git**: la cartella della wiki è un repository, e ogni salvataggio (raccolti per
+  qualche secondo) è un commit. Menu ⋯ → **Cronologia…** mostra le versioni della pagina, ognuna
+  impaginata da Typst, e **Ripristina questa versione** la rimette (come versione nuova: le altre
+  restano). Anche le pagine eliminate restano nella storia. È [go-git](https://github.com/go-git/go-git):
+  non serve il programma `git`. Si spegne nelle impostazioni.
+- **Importa da Logseq** (Impostazioni → Importa): sceglie il grafo, e volendo altre cartelle dove
+  cercare le sue immagini per nome; converte pagine e journal in Typst e copia le immagini in
+  `assets/`. Vedi [sotto](#importare-da-logseq).
 - **Modifica** (Ctrl+E): il testo Typst con l'anteprima che si aggiorna mentre scrivi. Un errore di
   Typst dice la riga del file e lascia l'ultima versione riuscita.
 - **Barra di formattazione** (il pulsante prima del titolo, o Ctrl+Maiusc+F): ogni pulsante scrive il
@@ -87,6 +96,29 @@ Solo Typst. Ogni pagina nuova comincia con l'import del preambolo, che dà le fu
 Commenti e testo grezzo (`` `…` ``, ```` ``` ````) non contano come collegamenti o tag. Una pagina
 compila anche in Typesetter così com'è; per avere l'aspetto di TypLORE si aggiunge `#show: typlore`.
 
+## Importare da Logseq
+
+L'importazione legge un grafo della vecchia Logseq (Markdown, `pages/` e `journals/`) e scrive ogni
+pagina come la scriverebbe una persona in Typst:
+
+| In Logseq | In TypLORE |
+|---|---|
+| `- ## Atto` (un blocco titolo) | `== Atto`: un titolo vero, e quello che ha sotto è la sua sezione |
+| i blocchi di una sezione | paragrafi; elenchi solo dove un blocco ne ha altri sotto (o tutti elenchi, a scelta) |
+| `**g**`, `*c*`, `~~b~~`, `==e==` | `*g*`, `_c_`, `#strike[b]`, `#highlight[e]` |
+| `[[Pagina]]`, `[testo]([[Pagina]])`, `#tag`, `#[[tag lungo]]` | `[[Pagina]]`, `[[Pagina\|testo]]`, `#tag("tag")` |
+| `chiave:: valore`, `tags::`, `title::` | `#prop(chiave: "valore")`, `#tag(…)`, il nome della pagina |
+| `TODO`, `DOING`, `DONE`… | `#task("TODO")`, una casella con lo stato |
+| `![](../assets/x.png){:width 300}` | `#image("/assets/x.png", width: 300pt)`, con l'immagine copiata |
+| `{{embed [[P]]}}`, tabelle, `> citazioni`, codice | `#embed("P")`, `#table(…)`, `#quote(…)`, lo stesso codice |
+| `id::`, `collapsed::`, `:LOGBOOK:` | tolti: servivano a Logseq |
+
+Quello che in Typst non ha un equivalente (formule LaTeX, `((riferimenti a blocchi))`, query,
+macro) resta come testo grezzo, e il resoconto dice in quante pagine. I caratteri che Typst legge
+come comandi (`#`, `$`, `*`, `_`, `@`, `<`, `//`…) nel testo normale vengono protetti. Le pagine che
+la wiki ha già non vengono toccate; due file con lo stesso nome a meno delle maiuscole (per Logseq
+una pagina sola) diventano «Nome» e «Nome (2)». Con le versioni accese, l'importazione è un commit.
+
 ## La wiki su disco
 
 ```
@@ -95,7 +127,8 @@ compila anche in Typesetter così com'è; per avere l'aspetto di TypLORE si aggi
 ├── journals/2026_12_28.typ
 ├── pages/Anna.typ        # "Mondo/Città" → pages/Mondo___Città.typ, come in Logseq
 ├── assets/               # le immagini aggiunte alle pagine
-└── .typlore/             # le pagine recenti; cestino/ se quello del sistema non c'è
+├── .typlore/             # le pagine recenti; cestino/ se quello del sistema non c'è
+└── .git/                 # le versioni delle pagine (con le versioni accese)
 ```
 
 Sono file normali: si possono tenere in git, sincronizzare, aprire con un altro editor.
@@ -149,7 +182,10 @@ Quelle di partenza; si cambiano nelle impostazioni, e quelle cambiate vanno in
 
 - `core/wiki` — la wiki su disco e il suo indice: collegamenti, tag, proprietà, riferimenti; il
   preambolo `typlore.typ`.
-- `core/render` — chiama `typst` e tiene le immagini SVG in cache, per contenuto.
+- `core/render` — chiama `typst` e tiene le immagini SVG in cache, per contenuto; legge
+  dall'SVG collegamenti e immagini.
+- `core/importer` — il convertitore da Markdown di Logseq a Typst e l'importazione di un grafo.
+- `core/history` — le versioni in git (go-git).
 - `cmd/typlore` — la finestra ([MyGo](https://github.com/egoist/mygo) e kiriGO), la barra di
   formattazione, la vista grafo, le impostazioni; `install.sh` e il launcher.
 - `flatpak/` — il manifest e il metainfo.

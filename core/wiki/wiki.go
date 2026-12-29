@@ -34,6 +34,7 @@ const PreambleName = "typlore.typ"
 // typlore.typ adds the sha256 of the one it replaces here.
 var oldPreambles = map[string]bool{
 	"f7db9975938f783d1aa780eaea5cbc6e466317149205d5ab8600d88a0f494fd7": true, // 0.1.0
+	"ed7396f00ef3126e4ac582bc5c6478e492bd6044e6b0cfc197e5ec54322adfaa": true, // collegamenti alle sezioni
 }
 
 func sha(b []byte) string {

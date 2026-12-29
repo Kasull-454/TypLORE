@@ -88,6 +88,20 @@
   )
 }
 
+// #task("TODO"): un'attività, come in Logseq: TODO, DOING, DONE, LATER, NOW,
+// WAITING, CANCELED. Le fatte e le annullate hanno la casella spuntata.
+#let task(state) = {
+  let done = state == "DONE"
+  let off = state == "CANCELED"
+  let mark = if done or off { "☑" } else { "☐" }
+  let color = if done { muted } else if off { muted } else { accent }
+  box(
+    inset: (x: 0.25em), outset: (y: 0.15em), radius: 0.25em,
+    fill: color.transparentize(85%),
+    text(fill: color, size: 0.85em, weight: "bold")[#mark #state],
+  )
+}
+
 // #embed("Altra pagina"): include un'altra pagina, in un riquadro.
 #let embed(name) = block(
   inset: (left: 0.8em, y: 0.3em), width: 100%,

@@ -104,6 +104,9 @@ func (a *app) follow(from *wiki.Page, href string) {
 
 // pageMenu is page p's menu: in its header's "Altro" and on its card.
 func (a *app) pageMenu(m *ui.Menu, p *wiki.Page) {
+	if a.hist != nil && m.Item("Cronologia…").Chosen() {
+		a.openHistory(p)
+	}
 	if m.Item("Elimina la pagina…").Chosen() {
 		a.deleting, a.notice = p, ""
 		if a.pg != p && a.section != "all" {
@@ -150,6 +153,7 @@ func plural(n int, one, many string) string {
 
 // deletePage moves p to the trash and takes it out of the window.
 func (a *app) deletePage(p *wiki.Page) {
+	a.deleting = nil
 	if a.pg == p {
 		a.editing, a.dirty = false, false // nothing to save of a page going away
 	}
@@ -159,6 +163,7 @@ func (a *app) deletePage(p *wiki.Page) {
 		return
 	}
 	a.recent.remove(p.Name)
+	a.versionedNow(p.Path, "Eliminata: "+p.Name)
 	a.mu.Lock()
 	delete(a.shown, p.Path)
 	a.mu.Unlock()

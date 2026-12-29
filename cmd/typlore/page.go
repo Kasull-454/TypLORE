@@ -98,6 +98,7 @@ func (a *app) save() {
 		log.Print(err)
 		return
 	}
+	a.versioned(a.pg.Path, "Modifica: "+a.pg.Name)
 	a.dirty = false
 	a.invalidate()
 }
