@@ -21,7 +21,8 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
 
 ## Cosa fa
 
-- **Journal di oggi** all'apertura, come in Logseq: un file per giorno.
+- **Journal di oggi** all'apertura, come in Logseq: un file per giorno. Si possono spegnere nelle
+  impostazioni: allora si apre l'ultima pagina, e quelli già scritti restano tra le pagine.
 - **Pagine impaginate da Typst**, nei colori di Plasma: titoli, elenchi, formule, tabelle, tutto
   quello che Typst sa fare. Sotto, i **collegamenti** della pagina e i **riferimenti**: le pagine
   che portano qui.
@@ -41,13 +42,19 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
     formule, tabelle e immagini.
 - **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo e le pagine **Recenti**
   (tasto destro per toglierne una). Il logo la riduce alle icone; in fondo ci sono le **Impostazioni**:
-  cartella della wiki, programma typst, cache delle immagini e il preambolo `typlore.typ`.
+  cartella della wiki, journal sì o no, scorciatoie, programma typst, cache delle immagini e il
+  preambolo `typlore.typ`.
+- **Scorciatoie da cambiare**: Impostazioni → Scorciatoie → Modifica… apre una finestra con tutti i
+  comandi; un clic e si premono i tasti nuovi (Esc annulla, Backspace toglie la scorciatoia), e se
+  due comandi hanno la stessa lo dice.
 - **Vista grafo** (Ctrl+G): pagine e tag come punti, i collegamenti come linee. Passando sopra a un
   punto si vedono i suoi vicini, con il clic si apre la pagina; i journal si mostrano a scelta.
 - **Integrata in KDE Plasma** con [libchiyuki](https://github.com/Kasull-454/libchiyuki) (kiriGO):
   pulsanti della finestra e colori di Plasma, menu nel Menu globale, barra laterale alla Kirigami.
 
 <p align="center"><img src="docs/grafo.png" width="720" alt="La vista grafo, con la barra laterale ridotta"></p>
+
+<p align="center"><img src="docs/scorciatoie.png" width="720" alt="La finestra delle scorciatoie, sopra le impostazioni"></p>
 
 ## Scrivere una pagina
 
@@ -123,6 +130,9 @@ TypLORE cerca `typst` nel PATH e dove lo mettono brew, cargo e pip; altrimenti
 `TYPLORE_TYPST=/percorso/typst`. Senza, mostra il testo grezzo e un avviso.
 
 ## Scorciatoie
+
+Quelle di partenza; si cambiano nelle impostazioni, e quelle cambiate vanno in
+`~/.config/typlore/typlorerc` (KConfig, come i file di KDE).
 
 | Tasti | |
 |---|---|

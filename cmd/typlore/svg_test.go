@@ -86,6 +86,7 @@ func TestTypstSVG(t *testing.T) {
 	w.Rescan()
 	p = w.Page("Scena")
 	a := newApp(w)
+	a.opts = loadPrefs(filepath.Join(root, "typlorerc")) // not the user's
 	a.k.Menu = a.menu()
 	a.r = r
 	a.open(p, true)
@@ -148,4 +149,21 @@ func TestTypstSVG(t *testing.T) {
 	a.show("graph", a.graphPage())
 	a.k.Sidebar.Collapsed = true
 	snap("graph", 1000)
+	a.k.Sidebar.Collapsed = false
+	a.opts.journal = false
+	a.opts.setKey("graph", "CmdOrCtrl+Shift+G")
+	a.drawer()
+	a.show("settings", a.settingsPage())
+	snap("settings", 1000)
+	a.keysOpen = true
+	a.startCapture("toolbar")
+	snap("keys", 1000)
+	// the keys pressed in the dialog become the shortcut
+	tt := ui.NewTester(a.k.View, 1000, 900)
+	tt.Frame()
+	tt.Key(ui.Ctrl|ui.Alt, ui.KeyT)
+	tt.Frame()
+	if got := a.opts.key("toolbar"); got != "CmdOrCtrl+Alt+T" || a.capturing != "" {
+		t.Errorf("recorded %q, still capturing %q", got, a.capturing)
+	}
 }

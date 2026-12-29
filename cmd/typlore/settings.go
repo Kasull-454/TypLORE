@@ -34,6 +34,7 @@ func (a *app) settingsPage() *kirigo.Page {
 		Content: func(c *ui.Context, pc *kirigo.PageContext) {
 			pal := pc.Palette
 			pre := filepath.Join(a.w.Root, wiki.PreambleName)
+			a.keysDialog(c, pc)
 			kirigo.FormLayout(c, pc, func(f *kirigo.Form) {
 				f.Section("Wiki")
 				f.Row("Cartella", func() {
@@ -44,6 +45,30 @@ func (a *app) settingsPage() *kirigo.Page {
 				})
 				f.Row("Pagine", func() {
 					ui.Text(c, itoa(len(a.w.Pages()))).TextColor(pal.ViewText)
+				})
+				f.Row("Journal", func() {
+					if ui.Switch(c, &a.opts.journal).Changed() {
+						a.savePrefs()
+						a.drawer()
+						a.remenu()
+					}
+					note := "Un file per giorno, aperto all'avvio"
+					if !a.opts.journal {
+						note = "Spenti: all'avvio si apre l'ultima pagina; quelli scritti restano tra le pagine"
+					}
+					ui.Text(c, note).TextColor(pal.MutedText).Shrink(1)
+				})
+				f.Section("Tastiera")
+				f.Row("Scorciatoie", func() {
+					changed := len(a.opts.keys)
+					label := "Quelle di TypLORE"
+					if changed > 0 {
+						label = itoa(changed) + " cambiate"
+					}
+					ui.Text(c, label).TextColor(pal.ViewText).Grow(1)
+					if ui.Button(c, "Modifica…").Clicked() {
+						a.keysOpen = true
+					}
 				})
 				f.Section("Typst")
 				f.Row("Programma", func() {

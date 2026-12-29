@@ -25,6 +25,8 @@ finish-args:
   - --device=dri
   # la wiki
   - --filesystem=xdg-documents/TypLORE:create
+  # le impostazioni dell'app (journal, scorciatoie), le stesse dell'installazione nativa
+  - --filesystem=xdg-config/typlore:create
   # i temi di icone del sistema (in /run/host/usr) e dell'utente, per le icone dell'interfaccia
   - --filesystem=host-os:ro
   - --filesystem=xdg-data/icons:ro

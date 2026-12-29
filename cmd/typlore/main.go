@@ -79,12 +79,15 @@ type app struct {
 	shown map[string]*shown // by page path
 	look  string            // the colors the SVGs were made in
 
-	kpages  map[string]*kirigo.Page // the pages' pages in the row, by path
-	section string
-	goTo    string
-	recent  recent
-	graph   graph
-	prefs   settings
+	kpages    map[string]*kirigo.Page // the pages' pages in the row, by path
+	section   string
+	goTo      string
+	recent    recent
+	graph     graph
+	prefs     settings // the settings page
+	opts      prefs    // the app's settings, in typlorerc
+	keysOpen  bool     // the shortcuts' dialog is open
+	capturing string   // the command whose shortcut is being pressed
 }
 
 func main() {
@@ -102,7 +105,7 @@ func main() {
 	}
 	mygo.App.SetName("typlore") // the window's class: typlore.desktop's StartupWMClass
 	a := newApp(w)
-	a.openJournal(time.Now())
+	a.home()
 	mygo.App.WhenReady(func() {
 		a.k.Menu = a.menu()
 		win := a.k.NewWindow(mygo.WindowOptions{Title: "TypLORE", Width: 1100, Height: 760})
@@ -118,6 +121,7 @@ func main() {
 func newApp(w *wiki.Wiki) *app {
 	a := &app{w: w, r: render.New(w.Root), shown: map[string]*shown{}, kpages: map[string]*kirigo.Page{}, trash: mygo.Shell.TrashItem}
 	a.recent.load(w.Root)
+	a.opts = loadPrefs(prefsFile())
 	a.k.Title = "TypLORE"
 	a.k.AppID = "typlore"
 	// the app's menu (≡) at the top left of the pages, beside the sidebar,
@@ -200,6 +204,9 @@ func (a *app) drawer() {
 	}
 	d := a.k.Drawer[:0]
 	for _, e := range entries {
+		if e.key == "journal" && !a.opts.journal {
+			continue
+		}
 		d = append(d, kirigo.Action{Text: e.text, Icon: e.icon, SVG: e.svg, Checked: a.section == e.key, Do: e.do})
 	}
 	if names := a.recent.names(); len(names) > 0 {
@@ -257,26 +264,78 @@ func (a *app) menu() *mygo.Menu {
 	click := func(f func()) func(*mygo.MenuItem, *mygo.Window) {
 		return func(*mygo.MenuItem, *mygo.Window) { f() }
 	}
+	// key is the command's shortcut; none while one is being recorded,
+	// so that the keys pressed reach the dialog
+	key := func(id string) string {
+		if a.capturing != "" {
+			return ""
+		}
+		return a.opts.key(id)
+	}
+	item := func(id string, do func()) *mygo.MenuItem {
+		label := ""
+		for _, c := range commands {
+			if c.id == id {
+				label = c.label
+			}
+		}
+		if id == "settings" {
+			label += "…"
+		}
+		return &mygo.MenuItem{Label: label, Accelerator: key(id), Click: click(do)}
+	}
+	file := []*mygo.MenuItem{}
+	if a.opts.journal {
+		file = append(file, item("journal", func() { a.openJournal(time.Now()) }))
+	}
+	file = append(file,
+		item("all", func() { a.show("all", a.allPages()) }),
+		item("graph", func() { a.show("graph", a.graphPage()) }),
+		mygo.Separator(),
+		item("save", a.save),
+		mygo.Separator(),
+		item("settings", func() { a.show("settings", a.settingsPage()) }),
+		&mygo.MenuItem{Role: mygo.RoleQuit},
+	)
 	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "File", Submenu: []*mygo.MenuItem{
-			{Label: "Journal di oggi", Accelerator: "CmdOrCtrl+J", Click: click(func() { a.openJournal(time.Now()) })},
-			{Label: "Tutte le pagine", Accelerator: "CmdOrCtrl+P", Click: click(func() { a.show("all", a.allPages()) })},
-			{Label: "Vista grafo", Accelerator: "CmdOrCtrl+G", Click: click(func() { a.show("graph", a.graphPage()) })},
-			mygo.Separator(),
-			{Label: "Salva", Accelerator: "CmdOrCtrl+S", Click: click(a.save)},
-			mygo.Separator(),
-			{Label: "Impostazioni…", Accelerator: "CmdOrCtrl+,", Click: click(func() { a.show("settings", a.settingsPage()) })},
-			{Role: mygo.RoleQuit},
-		}},
+		{Label: "File", Submenu: file},
 		{Label: "Modifica", Submenu: []*mygo.MenuItem{
-			{Label: "Modifica la pagina", Accelerator: "CmdOrCtrl+E", Click: click(a.toggleEditing)},
-			{Label: "Barra di formattazione", Accelerator: "CmdOrCtrl+Shift+F", Click: click(a.toggleToolbar)},
+			item("edit", a.toggleEditing),
+			item("toolbar", a.toggleToolbar),
 		}},
 		{Label: "Visualizza", Submenu: []*mygo.MenuItem{
-			{Label: "Riduci la barra laterale", Accelerator: "CmdOrCtrl+B", Click: click(func() { a.k.Sidebar.Toggle(); a.invalidate() })},
+			item("sidebar", func() { a.k.Sidebar.Toggle(); a.invalidate() }),
 			{Role: mygo.RoleToggleFullScreen},
 		}},
 	})
+}
+
+// remenu puts the menu again, after a change of the journals or the
+// shortcuts.
+func (a *app) remenu() {
+	if a.k.Window != nil {
+		a.k.SetMenu(a.menu())
+	} else {
+		a.k.Menu = a.menu()
+	}
+	a.invalidate()
+}
+
+// home is the first page: today's journal, or with no journals the page
+// opened last, else every page.
+func (a *app) home() {
+	if a.opts.journal {
+		a.openJournal(time.Now())
+		return
+	}
+	for _, name := range a.recent.names() {
+		if p := a.w.Page(name); p != nil {
+			a.section = "recent"
+			a.open(p, true)
+			return
+		}
+	}
+	a.show("all", a.allPages())
 }
 
 func hex(c ui.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }

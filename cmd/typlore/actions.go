@@ -170,7 +170,7 @@ func (a *app) deletePage(p *wiki.Page) {
 	case p.Journal && p.Name == wiki.JournalName(time.Now()):
 		a.show("all", a.allPages()) // today's journal would come back at once
 	default:
-		a.openJournal(time.Now())
+		a.home()
 	}
 }
 
