@@ -172,8 +172,9 @@ func (a *app) goPlace(pl place) bool {
 		a.show("graph", a.graphPage())
 	case "tasks":
 		a.show("tasks", a.tasksPage())
-	case "settings":
-		a.show("settings", a.settingsPage())
+	case "settings": // a tab of an older TypLORE: the settings are a window now
+		a.openSettings()
+		return false
 	default:
 		return false
 	}

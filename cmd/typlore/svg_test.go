@@ -16,6 +16,8 @@ import (
 
 	"github.com/Kasull-454/typlore/core/render"
 	"github.com/Kasull-454/typlore/core/wiki"
+
+	"github.com/Kasull-454/libchiyuki/kirigo"
 )
 
 // TestTypstSVG checks that MyGO draws what typst makes: every SVG feature
@@ -169,7 +171,7 @@ func TestTypstSVG(t *testing.T) {
 	a.opts.journal = false
 	a.opts.setKey("graph", "CmdOrCtrl+Shift+G")
 	a.drawer()
-	a.show("settings", a.settingsPage())
+	a.show("settings", settingsAsPage(a, "general"))
 	snap("settings", 1000)
 	// versions: a page saved twice, its history, a version put back
 	a.keysOpen = false
@@ -214,7 +216,7 @@ func TestTypstSVG(t *testing.T) {
 	if a.imp.report == nil || a.imp.report.Pages != 1 || w.Page("Mondo") == nil {
 		t.Errorf("import: %+v, %v", a.imp.report, a.imp.err)
 	}
-	a.show("settings", a.settingsPage())
+	a.show("settings", settingsAsPage(a, "general"))
 	snap("import", 1000)
 	a.keysOpen = true
 	a.startCapture("toolbar")
@@ -227,4 +229,15 @@ func TestTypstSVG(t *testing.T) {
 	if got := a.opts.key("toolbar"); got != "CmdOrCtrl+Alt+T" || a.capturing != "" {
 		t.Errorf("recorded %q, still capturing %q", got, a.capturing)
 	}
+}
+
+// settingsAsPage is a section of the settings as a page of the main
+// window, for the pictures: the window of their own is kiriGO's.
+func settingsAsPage(a *app, key string) *kirigo.Page {
+	for _, sec := range a.k.Settings.Sections {
+		if sec.Key == key {
+			return &kirigo.Page{Title: sec.Title, Content: sec.Content}
+		}
+	}
+	return nil
 }

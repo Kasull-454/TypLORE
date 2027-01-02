@@ -71,11 +71,12 @@ impaginati da Typst: niente Markdown, niente due sintassi da ricordare.
     cui testo va dov'è il cursore.
 - **Barra laterale**: Journal di oggi, Tutte le pagine, Tag, Vista grafo, Attività, i **Preferiti**
   (quelli di Logseq arrivano con l'importazione) e le pagine **Recenti** (tasto destro per toglierne
-  una). Il logo la riduce alle icone; in fondo **Impostazioni e info** (Ctrl+,, in una scheda sua):
-  cartella della wiki, journal sì o no, versioni, importazione, scorciatoie, programma typst, cache
-  delle immagini, il preambolo `typlore.typ` e le informazioni sull'app (versione, librerie,
-  licenza, sorgenti).
-- **Scorciatoie da cambiare**: Impostazioni → Scorciatoie → Modifica… apre una finestra con tutti i
+  una). Il logo la riduce alle icone; in fondo **Impostazioni e info** (Ctrl+,) apre la finestra
+  standard di kiriGO: Generale (cartella della wiki, journal sì o no, versioni, importazione,
+  scorciatoie), l'**Aspetto** di kiriGO (stile, colori, trasparenza, pulsanti della finestra, lingua,
+  in `chiyukiappsrc` per TypLORE), Typst (programma e cache delle immagini), Pagine (il preambolo
+  `typlore.typ`) e le informazioni sull'app (versione, librerie, licenza, sorgenti).
+- **Scorciatoie da cambiare**: Impostazioni → Generale → Scorciatoie → Modifica… apre una finestra con tutti i
   comandi; un clic e si premono i tasti nuovi (Esc annulla, Backspace toglie la scorciatoia), e se
   due comandi hanno la stessa lo dice.
 - **Vista grafo** (Ctrl+G): pagine e tag come punti, i collegamenti come linee. Passando sopra a un

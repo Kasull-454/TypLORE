@@ -66,13 +66,16 @@ func TestTabsAndTasks(t *testing.T) {
 	if a.k.Pages.Depth() != 2 {
 		t.Errorf("side: %d pages", a.k.Pages.Depth())
 	}
-	a.openSettings()
-	if a.cur().here.section != "settings" || len(a.tabs.Tabs) != 3 {
-		t.Errorf("settings tab: %+v", a.cur().here)
+	// the settings are kiriGO's window, with its Aspetto: no tab of theirs
+	if s := a.k.Settings; s == nil || s.NoAppearance || !s.NoSidebarEntry {
+		t.Fatalf("settings: %+v", s)
 	}
-	a.closeTab()
-	if len(a.tabs.Tabs) != 2 {
-		t.Errorf("closed: %+v", a.tabs.Tabs)
+	var keys []string
+	for _, sec := range a.k.Settings.Sections {
+		keys = append(keys, sec.Key)
+	}
+	if strings.Join(keys, ",") != "general,typst,pages" {
+		t.Errorf("sections %v", keys)
 	}
 
 	ts := tasksOf(a1, mustSource(t, a1))

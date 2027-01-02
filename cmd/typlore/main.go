@@ -178,6 +178,7 @@ func newApp(w *wiki.Wiki) *app {
 		ToggleAt:    kirigo.ToggleLogo,
 		Footer:      a.sidebarFooter,
 	}
+	a.k.Settings = a.settingsWindow()
 	return a
 }
 
@@ -309,7 +310,8 @@ func (a *app) drawer() {
 	a.invalidate()
 }
 
-// settingsTitle is the settings' page, with the app's information.
+// settingsTitle is the settings' button and menu entry: kiriGO's window,
+// with the app's information.
 const settingsTitle = "Impostazioni e info"
 
 // sidebarFooter is the settings' button at the sidebar's bottom.
@@ -320,7 +322,7 @@ func (a *app) sidebarFooter(c *ui.Context, collapsed bool) {
 	if collapsed {
 		b.Width(34).Padding(0).Justify(ui.Center)
 	}
-	if a.section == "settings" {
+	if a.k.SettingsOpen() {
 		b.Background(pal.Accent.Alpha(0.25))
 	} else if b.Hovered() {
 		b.Background(pal.Hover.Alpha(0.35))
@@ -338,17 +340,8 @@ func (a *app) sidebarFooter(c *ui.Context, collapsed bool) {
 	}
 }
 
-// openSettings shows the settings in their own tab: the one they have, or
-// a new one.
-func (a *app) openSettings() {
-	for i, t := range a.tabStates {
-		if t.here.section == "settings" {
-			a.tabs.Select(i)
-			return
-		}
-	}
-	a.newTab(place{section: "settings"})
-}
+// openSettings opens kiriGO's settings window, or brings it to the front.
+func (a *app) openSettings() { a.k.OpenSettings("") }
 
 func (a *app) menu() *mygo.Menu {
 	click := func(f func()) func(*mygo.MenuItem, *mygo.Window) {
